@@ -1,0 +1,561 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Overview Dashboard — SSD Guardian</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#FFE547',
+        'on-primary': '#141200',
+        'primary-container': '#2B2710',
+        'on-primary-container': '#FFE547',
+        'secondary': '#8A9A8F',
+        'on-secondary': '#0C0F14',
+        'secondary-container': '#1F2622',
+        'on-secondary-container': '#B9C7BD',
+        'background': '#0C0F14',
+        'on-background': '#F1F4F8',
+        'surface': '#0C0F14',
+        'on-surface': '#F1F4F8',
+        'surface-elevated': '#151A22',
+        'on-surface-elevated': '#F1F4F8',
+        'surface-secondary': '#1B222C',
+        'on-surface-secondary': '#F1F4F8',
+        'surface-container-low': '#151A22',
+        'surface-container': '#1B222C',
+        'surface-container-high': '#232B38',
+        'on-surface-variant': '#9AA4B2',
+        'outline': '#687385',
+        'outline-variant': '#262E3B',
+        'success': '#34A876',
+        'on-success': '#071A12',
+        'success-container': '#122B20',
+        'on-success-container': '#7CE0B5',
+        'warning': '#E5A93B',
+        'on-warning': '#1C1300',
+        'warning-container': '#2B2110',
+        'on-warning-container': '#F6CB77',
+        'error': '#D9635B',
+        'on-error': '#1F0806',
+        'error-container': '#2E1514',
+        'on-error-container': '#F29C96',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '20px',
+        'page-margin': '24px',
+        'section': '28px',
+      },
+      fontFamily: {
+        'display': ['"Inter"', 'sans-serif'],
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-md': ['36px', { lineHeight: '42px', letterSpacing: '-0.75px', fontWeight: '600' }],
+        'display-md-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.4px', fontWeight: '600' }],
+        'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '20px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.25px', fontWeight: '500' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['11px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+        'surface-exit': '140ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-surface text-on-surface font-body min-h-[1024px] flex antialiased" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+  <!-- Persistent Left Sidebar -->
+  <aside class="w-60 shrink-0 bg-surface-elevated border-r border-outline-variant flex flex-col justify-between min-h-[1024px]" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <div class="flex flex-col gap-gutter-xl p-gutter-lg">
+      <!-- Brand -->
+      <a href="../overview-dashboard/OverviewDashboard.html" class="flex items-center gap-gutter-md px-gutter-sm py-gutter-xs rounded hover:bg-surface-secondary/50 transition-colors duration-state-change">
+        <div class="w-8 h-8 rounded bg-primary-container border border-primary/30 flex items-center justify-center shrink-0">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M12 2L4 5.5V11.5C4 16.8 7.4 21.6 12 23C16.6 21.6 20 16.8 20 11.5V5.5L12 2Z" stroke="#FFE547" stroke-width="1.8" stroke-linejoin="round"></path>
+            <rect x="8.5" y="9" width="7" height="6" rx="1.2" stroke="#FFE547" stroke-width="1.5"></rect>
+            <path d="M10.5 12H13.5" stroke="#FFE547" stroke-width="1.5" stroke-linecap="round"></path>
+          </svg>
+        </div>
+        <div class="flex flex-col">
+          <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface leading-tight">SSD Guardian</span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Storage Longevity</span>
+        </div>
+      </a>
+
+      <!-- Navigation -->
+      <nav aria-label="Primary" class="flex flex-col gap-gutter-xs">
+        <a href="../overview-dashboard/OverviewDashboard.html" aria-current="page" class="flex items-center justify-between px-gutter-md py-gutter-sm rounded bg-primary-container text-on-primary-container border border-primary/25 font-label text-label-lg transition-colors duration-state-change">
+          <span class="flex items-center gap-gutter-md">
+            <span class="material-symbols-outlined text-[18px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">dashboard</span>
+            <span data-design-text-token="label-lg">Overview</span>
+          </span>
+        </a>
+        <a href="../write-monitor/WriteMonitor.html" class="flex items-center justify-between px-gutter-md py-gutter-sm rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-secondary font-label text-label-lg transition-colors duration-state-change">
+          <span class="flex items-center gap-gutter-md">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">monitoring</span>
+            <span data-design-text-token="label-lg">Write Monitor</span>
+          </span>
+        </a>
+        <a href="../applications/Applications.html" class="flex items-center justify-between px-gutter-md py-gutter-sm rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-secondary font-label text-label-lg transition-colors duration-state-change">
+          <span class="flex items-center gap-gutter-md">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">apps</span>
+            <span data-design-text-token="label-lg">Applications</span>
+          </span>
+        </a>
+        <a href="../optimization-center/OptimizationCenter.html" class="flex items-center justify-between px-gutter-md py-gutter-sm rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-secondary font-label text-label-lg transition-colors duration-state-change">
+          <span class="flex items-center gap-gutter-md">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">tune</span>
+            <span data-design-text-token="label-lg">Optimization</span>
+          </span>
+          <span data-component-id="badge-numeric" data-component-type="badge" data-component-variant="numeric" class="inline-flex items-center justify-center min-w-[20px] h-5 px-gutter-xs rounded-full bg-primary text-on-primary font-label text-label-sm tabular-nums" data-design-text-token="label-sm">5</span>
+        </a>
+        <a href="../ssd-health/SsdHealth.html" class="flex items-center justify-between px-gutter-md py-gutter-sm rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-secondary font-label text-label-lg transition-colors duration-state-change">
+          <span class="flex items-center gap-gutter-md">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">memory</span>
+            <span data-design-text-token="label-lg">SSD Health</span>
+          </span>
+        </a>
+        <a href="../insights/Insights.html" class="flex items-center justify-between px-gutter-md py-gutter-sm rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-secondary font-label text-label-lg transition-colors duration-state-change">
+          <span class="flex items-center gap-gutter-md">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">insights</span>
+            <span data-design-text-token="label-lg">Insights</span>
+          </span>
+        </a>
+        <a href="../settings/Settings.html" class="flex items-center justify-between px-gutter-md py-gutter-sm rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-secondary font-label text-label-lg transition-colors duration-state-change">
+          <span class="flex items-center gap-gutter-md">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">settings</span>
+            <span data-design-text-token="label-lg">Settings</span>
+          </span>
+        </a>
+      </nav>
+    </div>
+
+    <!-- Bottom Sidebar Status -->
+    <div class="p-gutter-lg border-t border-outline-variant flex flex-col gap-gutter-md">
+      <div class="bg-surface-secondary border border-outline-variant rounded p-gutter-md flex flex-col gap-gutter-xs">
+        <div class="flex items-center justify-between gap-gutter-xs">
+          <span class="flex items-center gap-gutter-sm">
+            <span class="w-2 h-2 rounded-full bg-success shrink-0" aria-hidden="true"></span>
+            <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Samsung 990 PRO</span>
+          </span>
+          <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-variant">C:</span>
+        </div>
+        <div class="flex items-center justify-between">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Profile: Balanced</span>
+          <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-success tabular-nums">98%</span>
+        </div>
+      </div>
+      <div class="flex items-center justify-between px-gutter-xs">
+        <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-variant">v2.4.1 · Local-first</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Win 11</span>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main Workspace -->
+  <div class="flex-1 flex flex-col min-w-0">
+    <!-- Top Bar -->
+    <header class="h-[60px] px-page-margin bg-surface-elevated border-b border-outline-variant flex items-center justify-between gap-gutter-lg shrink-0">
+      <h1 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">Overview</h1>
+
+      <button type="button" id="open-cmd-palette" class="flex items-center justify-between gap-gutter-xl w-full max-w-md px-gutter-md py-gutter-xs rounded bg-surface-secondary border border-outline-variant text-on-surface-variant hover:border-outline hover:text-on-surface transition-colors duration-state-change">
+        <span class="flex items-center gap-gutter-sm">
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">search</span>
+          <span data-design-text-token="body-sm" class="font-body text-body-sm">Search drives, processes, or optimizations...</span>
+        </span>
+        <kbd data-design-text-token="mono-sm" class="font-mono text-mono-sm px-gutter-xs py-0.5 rounded bg-surface-elevated border border-outline-variant text-on-surface-variant">Ctrl K</kbd>
+      </button>
+
+      <div class="flex items-center gap-gutter-md">
+        <span class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-success-container text-on-success-container font-label text-label-md">
+          <span class="w-1.5 h-1.5 rounded-full bg-success" aria-hidden="true"></span>
+          <span data-design-text-token="label-md" class="tabular-nums">Monitoring active · 12.4 MB/s</span>
+        </span>
+        <button type="button" id="notif-btn" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" aria-label="Notifications" class="relative inline-flex items-center justify-center w-9 h-9 rounded bg-surface-secondary border border-outline-variant text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">notifications</span>
+          <span class="w-2 h-2 rounded-full bg-primary absolute top-1.5 right-1.5" aria-hidden="true"></span>
+        </button>
+        <a href="../settings/Settings.html" aria-label="Open Settings" class="inline-flex items-center justify-center w-9 h-9 rounded bg-surface-secondary border border-outline-variant text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">settings</span>
+        </a>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 p-page-margin flex flex-col gap-gutter-xl">
+
+      <!-- A. Welcome & System Status + F. Protection Profile -->
+      <section class="flex flex-wrap items-center justify-between gap-gutter-lg bg-surface-elevated border border-outline-variant rounded-md px-gutter-xl py-gutter-lg">
+        <div class="flex flex-col gap-gutter-xs">
+          <div class="flex items-center gap-gutter-md">
+            <h2 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-surface">Your storage, under control.</h2>
+            <span data-component-id="badge-success" data-component-type="badge" data-component-variant="success" role="status" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-success-container text-on-success-container font-label text-label-md">
+              <span class="w-1.5 h-1.5 rounded-full bg-success" aria-hidden="true"></span>
+              <span data-design-text-token="label-md">Protected</span>
+            </span>
+          </div>
+          <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">
+            Active drive: <span class="text-on-surface font-medium">Samsung 990 PRO 2TB (C:)</span> · Last SMART check: <span class="tabular-nums">Today, 08:42</span> · Local ETW telemetry
+          </p>
+        </div>
+
+        <!-- F. Protection Profile Selector -->
+        <div class="flex items-center gap-gutter-md">
+          <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-variant">Protection profile</span>
+          <div class="inline-flex items-center p-gutter-xs rounded bg-surface-secondary border border-outline-variant gap-gutter-xs" role="group" aria-label="Protection profile">
+            <button type="button" data-profile="Normal" class="profile-btn px-gutter-md py-gutter-xs rounded-sm font-label text-label-md text-on-surface-variant hover:text-on-surface transition-colors duration-state-change">Normal</button>
+            <button type="button" data-profile="Balanced" class="profile-btn px-gutter-md py-gutter-xs rounded-sm font-label text-label-md bg-primary text-on-primary font-semibold transition-colors duration-state-change">Balanced</button>
+            <button type="button" data-profile="SSD Saver" class="profile-btn px-gutter-md py-gutter-xs rounded-sm font-label text-label-md text-on-surface-variant hover:text-on-surface transition-colors duration-state-change">SSD Saver</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- B. SSD Health Card & C. Write Activity Card -->
+      <section class="grid grid-cols-12 gap-gutter-xl items-stretch">
+        <!-- B. SSD Health Card (4 cols) -->
+        <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="col-span-5 bg-surface-elevated border border-outline-variant rounded-md p-gutter-xl flex flex-col justify-between gap-gutter-lg">
+          <header class="flex items-start justify-between gap-gutter-md">
+            <div>
+              <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-variant">Primary NVMe Drive · C:</span>
+              <h3 data-design-text-token="title-md" class="font-title text-title-md text-on-surface mt-0.5">Samsung 990 PRO 2TB</h3>
+              <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-variant">2,000 GB · PCIe 4.0 x4</span>
+            </div>
+            <a href="../ssd-health/SsdHealth.html" class="text-label-md font-label text-primary hover:underline flex items-center gap-gutter-xs">
+              <span data-design-text-token="label-md">Health details</span>
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">arrow_forward</span>
+            </a>
+          </header>
+
+          <!-- Circular Health Gauge + Key Metrics -->
+          <div class="flex items-center gap-gutter-xl py-gutter-sm">
+            <div class="relative w-28 h-28 shrink-0 flex items-center justify-center">
+              <svg viewBox="0 0 100 100" class="w-full h-full -rotate-90" aria-label="98% manufacturer-reported health">
+                <circle cx="50" cy="50" r="42" stroke="#1B222C" stroke-width="8" fill="none"></circle>
+                <circle cx="50" cy="50" r="42" stroke="#34A876" stroke-width="8" stroke-linecap="round" fill="none" stroke-dasharray="263.89" stroke-dashoffset="5.28"></circle>
+              </svg>
+              <div class="absolute inset-0 flex flex-col items-center justify-center">
+                <span data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-surface tabular-nums">98%</span>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">SMART Health</span>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-x-gutter-xl gap-y-gutter-md flex-1">
+              <div class="flex flex-col">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Temperature</span>
+                <span data-design-text-token="mono-md" class="font-mono text-mono-md text-on-surface tabular-nums">38 °C</span>
+              </div>
+              <div class="flex flex-col">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Total host writes</span>
+                <span data-design-text-token="mono-md" class="font-mono text-mono-md text-on-surface tabular-nums">41.8 TB</span>
+              </div>
+              <div class="col-span-2 flex flex-col pt-gutter-xs border-t border-outline-variant">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Est. remaining endurance</span>
+                <span data-design-text-token="mono-md" class="font-mono text-mono-md text-on-surface tabular-nums">~1,158 TBW <span class="text-label-sm font-label text-on-surface-variant">(estimate)</span></span>
+              </div>
+            </div>
+          </div>
+
+          <footer class="flex items-center justify-between pt-gutter-md border-t border-outline-variant text-body-sm text-on-surface-variant">
+            <span data-design-text-token="body-sm">Manufacturer telemetry via NVMe SMART</span>
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-success">0 media errors</span>
+          </footer>
+        </article>
+
+        <!-- C. Write Activity Card (7 cols) -->
+        <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="col-span-7 bg-surface-elevated border border-outline-variant rounded-md p-gutter-xl flex flex-col justify-between gap-gutter-md">
+          <header class="flex items-start justify-between gap-gutter-md">
+            <div>
+              <h3 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">24-hour host write activity</h3>
+              <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Measured host writes across monitored volumes</p>
+            </div>
+            <a href="../write-monitor/WriteMonitor.html" class="text-label-md font-label text-primary hover:underline flex items-center gap-gutter-xs">
+              <span data-design-text-token="label-md">Live monitor</span>
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">arrow_forward</span>
+            </a>
+          </header>
+
+          <!-- Summary Stats Row -->
+          <div class="grid grid-cols-3 gap-gutter-lg">
+            <div class="bg-surface-secondary border border-outline-variant rounded p-gutter-md flex flex-col gap-gutter-xs">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Writes today</span>
+              <span data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface tabular-nums">34.6 GB</span>
+            </div>
+            <div class="bg-surface-secondary border border-outline-variant rounded p-gutter-md flex flex-col gap-gutter-xs">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Writes this week</span>
+              <span data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface tabular-nums">214.2 GB</span>
+            </div>
+            <div class="bg-surface-secondary border border-outline-variant rounded p-gutter-md flex flex-col gap-gutter-xs">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Daily average (30d)</span>
+              <span data-design-text-token="headline-md" class="font-headline text-headline-md text-primary tabular-nums">31.8 GB/day</span>
+            </div>
+          </div>
+
+          <!-- Interactive 24h Write Activity Bar/Area Graph -->
+          <div class="flex flex-col gap-gutter-xs">
+            <div class="relative h-32 flex items-end gap-1.5 pt-gutter-md" id="write-chart-24h">
+              <!-- Populated cleanly with SVG/HTML bars + hover tooltip -->
+            </div>
+            <div class="flex items-center justify-between text-label-sm font-label text-on-surface-variant tabular-nums pt-gutter-xs border-t border-outline-variant">
+              <span>00:00</span>
+              <span>06:00</span>
+              <span>12:00</span>
+              <span>18:00</span>
+              <span>Now (08:57)</span>
+            </div>
+          </div>
+        </article>
+      </section>
+
+      <!-- D. Top Write-Generating Applications & E. Optimization Opportunities -->
+      <section class="grid grid-cols-12 gap-gutter-xl items-stretch">
+        <!-- D. Top Write-Generating Applications -->
+        <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="col-span-6 bg-surface-elevated border border-outline-variant rounded-md p-gutter-xl flex flex-col gap-gutter-md">
+          <header class="flex items-center justify-between">
+            <div>
+              <h3 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Top write-generating applications</h3>
+              <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Last 24 hours · Per-process ETW attribution</p>
+            </div>
+            <a href="../applications/Applications.html" class="text-label-md font-label text-primary hover:underline flex items-center gap-gutter-xs">
+              <span data-design-text-token="label-md">All apps</span>
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">arrow_forward</span>
+            </a>
+          </header>
+
+          <div class="flex flex-col divide-y divide-outline-variant">
+            <a href="../applications/Applications.html" class="flex items-center justify-between py-gutter-md hover:bg-surface-secondary/50 px-gutter-sm -mx-gutter-sm rounded transition-colors duration-state-change">
+              <div class="flex items-center gap-gutter-md">
+                <div class="w-8 h-8 rounded bg-surface-secondary border border-outline-variant flex items-center justify-center text-primary">
+                  <span class="material-symbols-outlined text-[18px]" aria-hidden="true">neurology</span>
+                </div>
+                <div class="flex flex-col">
+                  <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface font-medium">Ollama Local LLM</span>
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">AI Workload · Model cache &amp; KV swap</span>
+                </div>
+              </div>
+              <div class="flex items-center gap-gutter-md">
+                <span class="px-gutter-sm py-0.5 rounded-full bg-warning-container text-on-warning-container font-label text-label-sm">Elevated</span>
+                <span data-design-text-token="mono-md" class="font-mono text-mono-md text-on-surface tabular-nums w-20 text-right">12.4 GB</span>
+              </div>
+            </a>
+
+            <a href="../applications/Applications.html" class="flex items-center justify-between py-gutter-md hover:bg-surface-secondary/50 px-gutter-sm -mx-gutter-sm rounded transition-colors duration-state-change">
+              <div class="flex items-center gap-gutter-md">
+                <div class="w-8 h-8 rounded bg-surface-secondary border border-outline-variant flex items-center justify-center text-secondary">
+                  <span class="material-symbols-outlined text-[18px]" aria-hidden="true">deployed_code</span>
+                </div>
+                <div class="flex flex-col">
+                  <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface font-medium">Docker Desktop</span>
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Dev Tools · Layer &amp; log writes</span>
+                </div>
+              </div>
+              <div class="flex items-center gap-gutter-md">
+                <span class="px-gutter-sm py-0.5 rounded-full bg-warning-container text-on-warning-container font-label text-label-sm">Elevated</span>
+                <span data-design-text-token="mono-md" class="font-mono text-mono-md text-on-surface tabular-nums w-20 text-right">8.9 GB</span>
+              </div>
+            </a>
+
+            <a href="../applications/Applications.html" class="flex items-center justify-between py-gutter-md hover:bg-surface-secondary/50 px-gutter-sm -mx-gutter-sm rounded transition-colors duration-state-change">
+              <div class="flex items-center gap-gutter-md">
+                <div class="w-8 h-8 rounded bg-surface-secondary border border-outline-variant flex items-center justify-center text-on-surface-variant">
+                  <span class="material-symbols-outlined text-[18px]" aria-hidden="true">public</span>
+                </div>
+                <div class="flex flex-col">
+                  <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface font-medium">Arc / Chromium Browser</span>
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Browser · Media &amp; service worker cache</span>
+                </div>
+              </div>
+              <div class="flex items-center gap-gutter-md">
+                <span class="px-gutter-sm py-0.5 rounded-full bg-surface-secondary text-on-surface-variant font-label text-label-sm">Normal</span>
+                <span data-design-text-token="mono-md" class="font-mono text-mono-md text-on-surface tabular-nums w-20 text-right">5.2 GB</span>
+              </div>
+            </a>
+
+            <a href="../applications/Applications.html" class="flex items-center justify-between py-gutter-md hover:bg-surface-secondary/50 px-gutter-sm -mx-gutter-sm rounded transition-colors duration-state-change">
+              <div class="flex items-center gap-gutter-md">
+                <div class="w-8 h-8 rounded bg-surface-secondary border border-outline-variant flex items-center justify-center text-on-surface-variant">
+                  <span class="material-symbols-outlined text-[18px]" aria-hidden="true">code</span>
+                </div>
+                <div class="flex flex-col">
+                  <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface font-medium">VS Code &amp; TypeScript Server</span>
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Dev Tools · Build artifacts &amp; tsserver logs</span>
+                </div>
+              </div>
+              <div class="flex items-center gap-gutter-md">
+                <span class="px-gutter-sm py-0.5 rounded-full bg-surface-secondary text-on-surface-variant font-label text-label-sm">Normal</span>
+                <span data-design-text-token="mono-md" class="font-mono text-mono-md text-on-surface tabular-nums w-20 text-right">3.8 GB</span>
+              </div>
+            </a>
+          </div>
+        </article>
+
+        <!-- E. Optimization Opportunities -->
+        <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="col-span-6 bg-surface-elevated border border-outline-variant rounded-md p-gutter-xl flex flex-col gap-gutter-md">
+          <header class="flex items-center justify-between">
+            <div>
+              <h3 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Optimization opportunities</h3>
+              <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Estimated avoidable writes: <span class="text-primary font-medium tabular-nums">~11.4 GB/week</span></p>
+            </div>
+            <a href="../optimization-center/OptimizationCenter.html" class="text-label-md font-label text-primary hover:underline flex items-center gap-gutter-xs">
+              <span data-design-text-token="label-md">Review all (5)</span>
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">arrow_forward</span>
+            </a>
+          </header>
+
+          <div class="flex flex-col gap-gutter-md">
+            <div class="bg-surface-secondary border border-outline-variant rounded p-gutter-md flex items-center justify-between gap-gutter-md">
+              <div class="flex flex-col gap-gutter-xs">
+                <div class="flex items-center gap-gutter-sm">
+                  <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface font-medium">Reuse shared pnpm &amp; npm dependency store</span>
+                  <span class="px-gutter-xs py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm">Safe automatic</span>
+                </div>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Eliminates repeated package downloads across 6 local repositories (~4.2 GB/wk).</span>
+              </div>
+              <a href="../optimization-center/OptimizationCenter.html" class="shrink-0 px-gutter-md py-gutter-xs rounded bg-primary text-on-primary font-label text-label-md hover:opacity-90 transition-colors duration-state-change">Review</a>
+            </div>
+
+            <div class="bg-surface-secondary border border-outline-variant rounded p-gutter-md flex items-center justify-between gap-gutter-md">
+              <div class="flex flex-col gap-gutter-xs">
+                <div class="flex items-center gap-gutter-sm">
+                  <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface font-medium">Cap Docker container JSON log retention</span>
+                  <span class="px-gutter-xs py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm">Safe automatic</span>
+                </div>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Prevents unbounded debug log accumulation during local dev (~3.1 GB/wk).</span>
+              </div>
+              <a href="../optimization-center/OptimizationCenter.html" class="shrink-0 px-gutter-md py-gutter-xs rounded bg-primary text-on-primary font-label text-label-md hover:opacity-90 transition-colors duration-state-change">Review</a>
+            </div>
+
+            <div class="bg-surface-secondary border border-outline-variant rounded p-gutter-md flex items-center justify-between gap-gutter-md">
+              <div class="flex flex-col gap-gutter-xs">
+                <div class="flex items-center gap-gutter-sm">
+                  <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface font-medium">Redirect short-lived compiler temp files</span>
+                  <span class="px-gutter-xs py-0.5 rounded-full bg-warning-container text-on-warning-container font-label text-label-sm">User approval</span>
+                </div>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Moves ephemeral build intermediates off C: when 16+ GB RAM is free (~2.8 GB/wk).</span>
+              </div>
+              <a href="../optimization-center/OptimizationCenter.html" class="shrink-0 px-gutter-md py-gutter-xs rounded bg-surface-elevated border border-outline-variant text-on-surface font-label text-label-md hover:bg-surface-container-high transition-colors duration-state-change">Inspect</a>
+            </div>
+          </div>
+        </article>
+      </section>
+    </main>
+  </div>
+
+  <!-- Command Palette Modal -->
+  <div id="cmd-modal" class="fixed inset-0 z-50 bg-surface/80 hidden items-start justify-center pt-24" role="dialog" aria-modal="true" aria-label="Command palette">
+    <div class="w-full max-w-lg bg-surface-elevated border border-outline-variant rounded-md shadow-2xl overflow-hidden">
+      <div class="flex items-center gap-gutter-sm px-gutter-lg py-gutter-md border-b border-outline-variant">
+        <span class="material-symbols-outlined text-[18px] text-on-surface-variant" aria-hidden="true">search</span>
+        <input type="text" id="cmd-input" placeholder="Jump to screen, drive, or optimization..." class="w-full bg-transparent border-0 text-body-md text-on-surface placeholder-on-surface-variant focus:ring-0 p-0">
+        <button type="button" id="close-cmd" class="text-label-sm font-mono text-on-surface-variant px-gutter-xs py-0.5 rounded bg-surface-secondary border border-outline-variant">ESC</button>
+      </div>
+      <div class="p-gutter-sm flex flex-col gap-gutter-xs">
+        <a href="../write-monitor/WriteMonitor.html" class="flex items-center justify-between px-gutter-md py-gutter-sm rounded hover:bg-surface-secondary text-body-sm text-on-surface">
+          <span>Open Write Monitor (Live ETW stream)</span>
+          <span class="font-mono text-mono-sm text-on-surface-variant">Screen</span>
+        </a>
+        <a href="../optimization-center/OptimizationCenter.html" class="flex items-center justify-between px-gutter-md py-gutter-sm rounded hover:bg-surface-secondary text-body-sm text-on-surface">
+          <span>Review 5 optimization opportunities</span>
+          <span class="font-mono text-mono-sm text-primary">~11.4 GB/wk</span>
+        </a>
+        <a href="../ssd-health/SsdHealth.html" class="flex items-center justify-between px-gutter-md py-gutter-sm rounded hover:bg-surface-secondary text-body-sm text-on-surface">
+          <span>Inspect Samsung 990 PRO SMART telemetry</span>
+          <span class="font-mono text-mono-sm text-success">98% Healthy</span>
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // 24h interactive write chart
+    (function () {
+      const container = document.getElementById('write-chart-24h');
+      const data = [
+        { h: '00:00', gb: 0.4 }, { h: '01:00', gb: 0.3 }, { h: '02:00', gb: 0.2 }, { h: '03:00', gb: 0.2 },
+        { h: '04:00', gb: 0.5 }, { h: '05:00', gb: 0.4 }, { h: '06:00', gb: 0.8 }, { h: '07:00', gb: 1.4 },
+        { h: '08:00', gb: 2.8 }, { h: '09:00', gb: 3.4 }, { h: '10:00', gb: 2.1 }, { h: '11:00', gb: 1.9 },
+        { h: '12:00', gb: 1.2 }, { h: '13:00', gb: 2.5 }, { h: '14:00', gb: 3.9 }, { h: '15:00', gb: 2.7 },
+        { h: '16:00', gb: 1.8 }, { h: '17:00', gb: 1.5 }, { h: '18:00', gb: 1.1 }, { h: '19:00', gb: 1.6 },
+        { h: '20:00', gb: 1.9 }, { h: '21:00', gb: 1.2 }, { h: '22:00', gb: 0.6 }, { h: '23:00', gb: 0.5 }
+      ];
+      const max = Math.max(...data.map(d => d.gb));
+      data.forEach(d => {
+        const pct = Math.max(8, Math.round((d.gb / max) * 100));
+        const bar = document.createElement('div');
+        bar.className = 'group relative flex-1 h-full flex items-end cursor-pointer';
+        bar.innerHTML = `
+          <div class="w-full rounded-t-sm ${d.gb >= 2.8 ? 'bg-primary' : 'bg-secondary/70'} group-hover:bg-primary transition-colors duration-state-change" style="height: ${pct}%"></div>
+          <div class="pointer-events-none opacity-0 group-hover:opacity-100 absolute -top-8 left-1/2 -translate-x-1/2 px-2 py-0.5 rounded bg-surface-container-high border border-outline-variant font-mono text-mono-sm text-on-surface whitespace-nowrap z-10">${d.h} · ${d.gb} GB</div>
+        `;
+        container.appendChild(bar);
+      });
+
+      // Profile switcher
+      document.querySelectorAll('.profile-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.profile-btn').forEach(b => {
+            b.className = 'profile-btn px-gutter-md py-gutter-xs rounded-sm font-label text-label-md text-on-surface-variant hover:text-on-surface transition-colors duration-state-change';
+          });
+          btn.className = 'profile-btn px-gutter-md py-gutter-xs rounded-sm font-label text-label-md bg-primary text-on-primary font-semibold transition-colors duration-state-change';
+        });
+      });
+
+      // Command palette
+      const modal = document.getElementById('cmd-modal');
+      const openBtn = document.getElementById('open-cmd-palette');
+      const closeBtn = document.getElementById('close-cmd');
+      openBtn.addEventListener('click', () => { modal.classList.remove('hidden'); modal.classList.add('flex'); document.getElementById('cmd-input').focus(); });
+      closeBtn.addEventListener('click', () => { modal.classList.add('hidden'); modal.classList.remove('flex'); });
+      document.addEventListener('keydown', (e) => {
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); modal.classList.remove('hidden'); modal.classList.add('flex'); document.getElementById('cmd-input').focus(); }
+        if (e.key === 'Escape') { modal.classList.add('hidden'); modal.classList.remove('flex'); }
+      });
+    })();
+  </script>
+
+
+</body></html>

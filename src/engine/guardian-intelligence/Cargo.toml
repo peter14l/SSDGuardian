@@ -1,0 +1,12 @@
+[package]
+name = "guardian-intelligence"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+guardian-core = { path = "../guardian-core" }
+serde.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+chrono.workspace = true

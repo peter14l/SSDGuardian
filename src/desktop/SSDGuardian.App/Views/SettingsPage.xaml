@@ -1,0 +1,55 @@
+<Page
+    x:Class="SSDGuardian.App.Views.SettingsPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Background="{StaticResource CanvasBgBrush}">
+    <ScrollViewer Padding="24">
+        <StackPanel Spacing="20" MaxWidth="760" HorizontalAlignment="Left">
+            <Border Style="{StaticResource ElevatedCardStyle}">
+                <StackPanel Spacing="14">
+                    <TextBlock Text="General &amp; Monitoring" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" />
+                    <NumberBox Header="Sampling Interval (ms, 500 - 60000)"
+                               Value="{x:Bind ViewModel.SamplingIntervalMs, Mode=TwoWay}"
+                               Minimum="500" Maximum="60000" SpinButtonPlacementMode="Compact" />
+                    <ComboBox Header="Protection Profile"
+                              ItemsSource="{x:Bind ViewModel.Profiles}"
+                              SelectedItem="{x:Bind ViewModel.ProtectionProfile, Mode=TwoWay}"
+                              MinWidth="240" />
+                    <TextBlock Text="{x:Bind ViewModel.ProfileDescription, Mode=OneWay}"
+                               FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" />
+                    <ToggleSwitch Header="Enable Kernel ETW Session when Elevated"
+                                  IsOn="{x:Bind ViewModel.EnableEtwWhenElevated, Mode=TwoWay}" />
+                    <ToggleSwitch Header="Auto-Throttle Runaway Background Writers (&gt; 25 MB/s for 30s → 5 MB/s)"
+                                  IsOn="{x:Bind ViewModel.AutoThrottleRunaway, Mode=TwoWay}" />
+                    <ToggleSwitch Header="Run at Windows Startup (Minimized to System Tray)"
+                                  IsOn="{x:Bind ViewModel.RunAtWindowsStartup, Mode=TwoWay}" />
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource ElevatedCardStyle}">
+                <StackPanel Spacing="14">
+                    <TextBlock Text="SQLite Retention &amp; Storage Bounds" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" />
+                    <NumberBox Header="History Retention (Days, 1 - 365)"
+                               Value="{x:Bind ViewModel.RetentionDays, Mode=TwoWay}"
+                               Minimum="1" Maximum="365" SpinButtonPlacementMode="Compact" />
+                    <NumberBox Header="Database Size Cap (MB, 8 - 1024)"
+                               Value="{x:Bind ViewModel.DbMaxSizeMb, Mode=TwoWay}"
+                               Minimum="8" Maximum="1024" SpinButtonPlacementMode="Compact" />
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource ElevatedCardStyle}">
+                <StackPanel Spacing="8">
+                    <TextBlock Text="Privacy &amp; Offline Architecture" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource SuccessBrush}" />
+                    <TextBlock Text="SSD Guardian operates 100% offline. No cloud accounts, no remote telemetry, and no project file uploads. All analytics remain in your local SQLite database."
+                               FontSize="13" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" />
+                </StackPanel>
+            </Border>
+
+            <StackPanel Orientation="Horizontal" Spacing="12">
+                <Button Content="Save Settings" Command="{x:Bind ViewModel.SaveCommand}" Style="{StaticResource PrimaryActionButtonStyle}" />
+                <TextBlock Text="{x:Bind ViewModel.SaveStatusMessage, Mode=OneWay}" VerticalAlignment="Center" Foreground="{StaticResource SuccessBrush}" />
+            </StackPanel>
+        </StackPanel>
+    </ScrollViewer>
+</Page>

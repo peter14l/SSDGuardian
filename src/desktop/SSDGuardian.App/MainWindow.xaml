@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Window
+    x:Class="SSDGuardian.App.MainWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Title="SSD Guardian">
+    <Grid Background="{StaticResource CanvasBgBrush}">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="240" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <!-- Persistent 240px Left Sidebar -->
+        <Border Grid.Column="0"
+                Background="{StaticResource SurfaceElevatedBrush}"
+                BorderBrush="{StaticResource BorderHairlineBrush}"
+                BorderThickness="0,0,1,0"
+                Padding="16,20">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <StackPanel Grid.Row="0" Spacing="4" Margin="8,0,8,24">
+                    <TextBlock Text="SSD GUARDIAN" FontSize="15" FontWeight="Bold" Foreground="{StaticResource PrimaryAccentBrush}" CharacterSpacing="60" />
+                    <TextBlock Text="Storage Longevity Platform" FontSize="12" Foreground="{StaticResource TextMutedBrush}" />
+                </StackPanel>
+
+                <StackPanel Grid.Row="1" Spacing="4">
+                    <Button x:Name="NavOverview" Content="Overview" Tag="Overview" Click="OnNavClick" Style="{StaticResource NavButtonStyle}" />
+                    <Button x:Name="NavMonitor" Content="Write Monitor" Tag="WriteMonitor" Click="OnNavClick" Style="{StaticResource NavButtonStyle}" />
+                    <Button x:Name="NavApps" Content="Applications" Tag="Applications" Click="OnNavClick" Style="{StaticResource NavButtonStyle}" />
+                    <Button x:Name="NavOptimize" Content="Optimization" Tag="Optimization" Click="OnNavClick" Style="{StaticResource NavButtonStyle}" />
+                    <Button x:Name="NavHealth" Content="SSD Health" Tag="SsdHealth" Click="OnNavClick" Style="{StaticResource NavButtonStyle}" />
+                    <Button x:Name="NavInsights" Content="Insights" Tag="Insights" Click="OnNavClick" Style="{StaticResource NavButtonStyle}" />
+                    <Button x:Name="NavSettings" Content="Settings" Tag="Settings" Click="OnNavClick" Style="{StaticResource NavButtonStyle}" />
+                </StackPanel>
+
+                <Border Grid.Row="2" Style="{StaticResource SecondaryCardStyle}" Padding="12">
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="Offline-First Engine" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource SuccessBrush}" />
+                        <TextBlock x:Name="SidebarEngineStatus" Text="Initializing..." FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" />
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </Border>
+
+        <!-- Main Content Area -->
+        <Grid Grid.Column="1">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="60" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <!-- 60px Top Utility Bar -->
+            <Border Grid.Row="0"
+                    Background="{StaticResource CanvasBgBrush}"
+                    BorderBrush="{StaticResource BorderHairlineBrush}"
+                    BorderThickness="0,0,0,1"
+                    Padding="24,0">
+                <Grid>
+                    <TextBlock x:Name="TopBarTitle" Text="Overview" FontSize="18" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" VerticalAlignment="Center" />
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Spacing="10">
+                        <Button x:Name="ToggleMonitorBtn" Content="Pause Monitoring" Click="OnToggleMonitorClick" Style="{StaticResource SecondaryActionButtonStyle}" />
+                        <Button Content="Refresh Now" Click="OnRefreshClick" Style="{StaticResource PrimaryActionButtonStyle}" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <Frame x:Name="ContentFrame" Grid.Row="1" />
+        </Grid>
+    </Grid>
+</Window>

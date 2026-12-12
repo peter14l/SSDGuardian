@@ -1,0 +1,25 @@
+# Build artifacts
+target/
+bin/
+obj/
+out/
+dist/
+*.dll
+*.exe
+*.pdb
+*.lib
+*.exp
+*.msix
+*.appx
+*.cer
+
+# IDE & local config
+.vs/
+.vscode/
+*.user
+*.suo
+*.db
+*.db-wal
+*.db-shm
+*.log
+!designs/extracted/**

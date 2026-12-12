@@ -1,0 +1,127 @@
+<Page
+    x:Class="SSDGuardian.App.Views.SsdHealthPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:models="using:SSDGuardian.Core.Models"
+    Background="{StaticResource CanvasBgBrush}">
+    <ScrollViewer Padding="24">
+        <StackPanel Spacing="20">
+            <StackPanel Orientation="Horizontal" Spacing="12">
+                <TextBlock Text="Physical Storage Drive:" VerticalAlignment="Center" Foreground="{StaticResource TextSecondaryBrush}" />
+                <ComboBox ItemsSource="{x:Bind ViewModel.Drives, Mode=OneWay}"
+                          SelectedItem="{x:Bind ViewModel.SelectedDrive, Mode=TwoWay}"
+                          DisplayMemberPath="Model"
+                          MinWidth="320" />
+            </StackPanel>
+
+            <!-- Honest Unsupported / USB Bridge Notice -->
+            <Border Visibility="{x:Bind ViewModel.HasUnsupportedNotice, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}"
+                    Background="{StaticResource WarningBgBrush}"
+                    BorderBrush="{StaticResource WarningBrush}"
+                    BorderThickness="1"
+                    CornerRadius="8"
+                    Padding="14">
+                <StackPanel Spacing="4">
+                    <TextBlock Text="SMART Telemetry Unavailable" FontWeight="SemiBold" Foreground="{StaticResource WarningBrush}" />
+                    <TextBlock Text="{x:Bind ViewModel.UnsupportedNoticeText, Mode=OneWay}" Foreground="{StaticResource TextPrimaryBrush}" TextWrapping="Wrap" />
+                </StackPanel>
+            </Border>
+
+            <!-- Drive Metadata & SMART Telemetry -->
+            <Grid ColumnSpacing="16">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <Border Grid.Column="0" Style="{StaticResource ElevatedCardStyle}">
+                    <StackPanel Spacing="6">
+                        <TextBlock Text="REMAINING ENDURANCE" FontSize="11" Foreground="{StaticResource TextMutedBrush}" />
+                        <TextBlock Text="{x:Bind ViewModel.SelectedDrive.HealthRemainingPct, Mode=OneWay, Converter={StaticResource NullableToStringConverter}}" FontSize="28" FontWeight="SemiBold" Foreground="{StaticResource PrimaryAccentBrush}" />
+                        <TextBlock Text="Manufacturer SMART %" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" />
+                    </StackPanel>
+                </Border>
+                <Border Grid.Column="1" Style="{StaticResource ElevatedCardStyle}">
+                    <StackPanel Spacing="6">
+                        <TextBlock Text="TEMPERATURE (°C)" FontSize="11" Foreground="{StaticResource TextMutedBrush}" />
+                        <TextBlock Text="{x:Bind ViewModel.SelectedDrive.TemperatureCelsius, Mode=OneWay, Converter={StaticResource NullableToStringConverter}}" FontSize="28" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" />
+                        <TextBlock Text="{x:Bind ViewModel.SelectedDrive.Provenance, Mode=OneWay, Converter={StaticResource NullableToStringConverter}}" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" />
+                    </StackPanel>
+                </Border>
+                <Border Grid.Column="2" Style="{StaticResource ElevatedCardStyle}">
+                    <StackPanel Spacing="6">
+                        <TextBlock Text="AVAILABLE SPARE (%)" FontSize="11" Foreground="{StaticResource TextMutedBrush}" />
+                        <TextBlock Text="{x:Bind ViewModel.SelectedDrive.AvailableSparePct, Mode=OneWay, Converter={StaticResource NullableToStringConverter}}" FontSize="28" FontWeight="SemiBold" Foreground="{StaticResource SuccessBrush}" />
+                        <TextBlock Text="NVMe Spare Blocks" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" />
+                    </StackPanel>
+                </Border>
+                <Border Grid.Column="3" Style="{StaticResource ElevatedCardStyle}">
+                    <StackPanel Spacing="6">
+                        <TextBlock Text="POWER-ON HOURS" FontSize="11" Foreground="{StaticResource TextMutedBrush}" />
+                        <TextBlock Text="{x:Bind ViewModel.SelectedDrive.PowerOnHours, Mode=OneWay, Converter={StaticResource NullableToStringConverter}}" FontSize="28" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" />
+                        <TextBlock Text="{x:Bind ViewModel.SelectedDrive.Firmware, Mode=OneWay, FallbackValue='-'}" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" />
+                    </StackPanel>
+                </Border>
+            </Grid>
+
+            <Border Style="{StaticResource ElevatedCardStyle}">
+                <StackPanel Spacing="10">
+                    <TextBlock Text="Estimated Endurance &amp; Lifespan Projections (Not a Failure Date)" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" />
+                    <TextBlock Text="{x:Bind ViewModel.SmartWearProjectionText, Mode=OneWay}" Foreground="{StaticResource PrimaryAccentBrush}" TextWrapping="Wrap" />
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <TextBlock Text="Measured Avg Write Rate:" Foreground="{StaticResource TextMutedBrush}" />
+                        <TextBlock Text="{x:Bind ViewModel.AvgDailyWriteText, Mode=OneWay}" Foreground="{StaticResource TextPrimaryBrush}" FontWeight="SemiBold" />
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Spacing="12" Margin="0,4,0,0">
+                        <NumberBox Header="Optional Drive Rated TBW (TB)"
+                                   Value="{x:Bind ViewModel.RatedTbwInput, Mode=TwoWay}"
+                                   Minimum="0" Maximum="100000" Width="220" />
+                        <Button Content="Update TBW Estimate"
+                                Command="{x:Bind ViewModel.SaveDriveTbwCommand}"
+                                Style="{StaticResource SecondaryActionButtonStyle}"
+                                VerticalAlignment="Bottom" />
+                    </StackPanel>
+                    <TextBlock Text="{x:Bind ViewModel.TbwProjectionText, Mode=OneWay}" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" />
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource ElevatedCardStyle}">
+                <StackPanel Spacing="10">
+                    <TextBlock Text="OS Storage Guardrails (TRIM, Pagefile, Hibernation, Dev Drive &amp; Free Space)" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" />
+                    <TextBlock Text="{x:Bind ViewModel.TrimStatusText, Mode=OneWay}" Foreground="{StaticResource SuccessBrush}" TextWrapping="Wrap" />
+                    <TextBlock Text="{x:Bind ViewModel.PagefilePressureText, Mode=OneWay}" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" />
+                    <TextBlock Text="{x:Bind ViewModel.HibernationStatusText, Mode=OneWay}" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" />
+                    <TextBlock Text="{x:Bind ViewModel.DevDriveStatusText, Mode=OneWay}" Foreground="{StaticResource SecondaryAccentBrush}" TextWrapping="Wrap" />
+                    <ItemsControl ItemsSource="{x:Bind ViewModel.Volumes, Mode=OneWay}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="models:VolumeSpaceStatus">
+                                <Grid Padding="0,4">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="60" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="140" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" Text="{x:Bind DriveLetter}" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" />
+                                    <ProgressBar Grid.Column="1" Value="{x:Bind FreePercent}" Maximum="100" Foreground="{StaticResource PrimaryAccentBrush}" VerticalAlignment="Center" Margin="12,0" />
+                                    <TextBlock Grid.Column="2" Text="{x:Bind FreeBytes, Converter={StaticResource BytesToStringConverter}}" HorizontalAlignment="Right" Foreground="{StaticResource TextSecondaryBrush}" />
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource ElevatedCardStyle}">
+                <StackPanel Spacing="8">
+                    <TextBlock Text="Hardware Identity &amp; Data Integrity" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" />
+                    <TextBlock Text="{x:Bind ViewModel.SelectedDrive.BusType, Mode=OneWay, Converter={StaticResource NullableToStringConverter}}" Foreground="{StaticResource TextSecondaryBrush}" />
+                    <TextBlock Text="{x:Bind ViewModel.SelectedDrive.CapacityBytes, Mode=OneWay, Converter={StaticResource BytesToStringConverter}}" Foreground="{StaticResource TextSecondaryBrush}" />
+                    <TextBlock Text="Note: SSD Guardian never converts host writes into NAND writes using an arbitrary multiplier and never presents TBW ratings as guaranteed failure dates."
+                               FontSize="12" Foreground="{StaticResource TextMutedBrush}" TextWrapping="Wrap" />
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</Page>

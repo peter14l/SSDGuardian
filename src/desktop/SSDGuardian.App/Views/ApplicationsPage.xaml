@@ -1,0 +1,61 @@
+<Page
+    x:Class="SSDGuardian.App.Views.ApplicationsPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:vm="using:SSDGuardian.Infrastructure.ViewModels"
+    Background="{StaticResource CanvasBgBrush}">
+    <Grid Padding="24" ColumnSpacing="16" RowSpacing="16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="2*" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <StackPanel Grid.Row="0" Grid.ColumnSpan="2" Orientation="Horizontal" Spacing="12">
+            <TextBlock Text="Workload Category:" VerticalAlignment="Center" Foreground="{StaticResource TextSecondaryBrush}" />
+            <ComboBox ItemsSource="{x:Bind ViewModel.Categories}"
+                      SelectedItem="{x:Bind ViewModel.SelectedCategory, Mode=TwoWay}"
+                      MinWidth="200" />
+        </StackPanel>
+
+        <Border Grid.Row="1" Grid.Column="0" Style="{StaticResource ElevatedCardStyle}">
+            <ListView ItemsSource="{x:Bind ViewModel.FilteredProcesses, Mode=OneWay}"
+                      SelectedItem="{x:Bind ViewModel.SelectedProcess, Mode=TwoWay}">
+                <ListView.ItemTemplate>
+                    <DataTemplate x:DataType="vm:ProcessRowViewModel">
+                        <Grid Padding="8,6">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="120" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel>
+                                <TextBlock Text="{x:Bind ProcessName}" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" />
+                                <TextBlock Text="{x:Bind Category, Mode=OneWay}" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" />
+                            </StackPanel>
+                            <TextBlock Grid.Column="1" Text="{x:Bind TotalWriteBytes, Mode=OneWay, Converter={StaticResource BytesToStringConverter}}" HorizontalAlignment="Right" VerticalAlignment="Center" Foreground="{StaticResource PrimaryAccentBrush}" FontWeight="SemiBold" />
+                        </Grid>
+                    </DataTemplate>
+                </ListView.ItemTemplate>
+            </ListView>
+        </Border>
+
+        <Border Grid.Row="1" Grid.Column="1" Style="{StaticResource ElevatedCardStyle}">
+            <StackPanel Spacing="12">
+                <TextBlock Text="PROCESS DETAILS" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource TextMutedBrush}" />
+                <TextBlock Text="{x:Bind ViewModel.SelectedProcess.ProcessName, Mode=OneWay, FallbackValue='Select an application'}" FontSize="20" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" />
+                <TextBlock Text="{x:Bind ViewModel.SelectedProcess.ExePath, Mode=OneWay, FallbackValue='Executable path unavailable'}" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" />
+                <Border Style="{StaticResource SecondaryCardStyle}">
+                    <StackPanel Spacing="6">
+                        <TextBlock Text="Total Written (Session)" FontSize="11" Foreground="{StaticResource TextMutedBrush}" />
+                        <TextBlock Text="{x:Bind ViewModel.SelectedProcess.TotalWriteBytes, Mode=OneWay, Converter={StaticResource BytesToStringConverter}}" FontSize="18" FontWeight="SemiBold" Foreground="{StaticResource PrimaryAccentBrush}" />
+                        <TextBlock Text="Total Read (Session)" FontSize="11" Foreground="{StaticResource TextMutedBrush}" Margin="0,8,0,0" />
+                        <TextBlock Text="{x:Bind ViewModel.SelectedProcess.TotalReadBytes, Mode=OneWay, Converter={StaticResource BytesToStringConverter}}" FontSize="16" Foreground="{StaticResource TextPrimaryBrush}" />
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </Border>
+    </Grid>
+</Page>

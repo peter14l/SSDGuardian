@@ -1,0 +1,386 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Insights — SSD Guardian</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#FFE547',
+        'on-primary': '#141200',
+        'primary-container': '#2B2710',
+        'on-primary-container': '#FFE547',
+        'secondary': '#8A9A8F',
+        'on-secondary': '#0C0F14',
+        'secondary-container': '#1F2622',
+        'on-secondary-container': '#B9C7BD',
+        'background': '#0C0F14',
+        'on-background': '#F1F4F8',
+        'surface': '#0C0F14',
+        'on-surface': '#F1F4F8',
+        'surface-elevated': '#151A22',
+        'on-surface-elevated': '#F1F4F8',
+        'surface-secondary': '#1B222C',
+        'on-surface-secondary': '#F1F4F8',
+        'surface-container-low': '#151A22',
+        'surface-container': '#1B222C',
+        'surface-container-high': '#232B38',
+        'on-surface-variant': '#9AA4B2',
+        'outline': '#687385',
+        'outline-variant': '#262E3B',
+        'success': '#34A876',
+        'on-success': '#071A12',
+        'success-container': '#122B20',
+        'on-success-container': '#7CE0B5',
+        'warning': '#E5A93B',
+        'on-warning': '#1C1300',
+        'warning-container': '#2B2110',
+        'on-warning-container': '#F6CB77',
+        'error': '#D9635B',
+        'on-error': '#1F0806',
+        'error-container': '#2E1514',
+        'on-error-container': '#F29C96',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '20px',
+        'page-margin': '24px',
+        'section': '28px',
+      },
+      fontFamily: {
+        'display': ['"Inter"', 'sans-serif'],
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-md': ['36px', { lineHeight: '42px', letterSpacing: '-0.75px', fontWeight: '600' }],
+        'display-md-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.4px', fontWeight: '600' }],
+        'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '20px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.25px', fontWeight: '500' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['11px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+        'surface-exit': '140ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-surface text-on-surface font-body min-h-[1024px] flex antialiased" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+  <!-- Persistent Left Sidebar -->
+  <aside class="w-60 shrink-0 bg-surface-elevated border-r border-outline-variant flex flex-col justify-between min-h-[1024px]" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <div class="flex flex-col gap-gutter-xl p-gutter-lg">
+      <a href="../overview-dashboard/OverviewDashboard.html" class="flex items-center gap-gutter-md px-gutter-sm py-gutter-xs rounded hover:bg-surface-secondary/50 transition-colors duration-state-change">
+        <div class="w-8 h-8 rounded bg-primary-container border border-primary/30 flex items-center justify-center shrink-0">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M12 2L4 5.5V11.5C4 16.8 7.4 21.6 12 23C16.6 21.6 20 16.8 20 11.5V5.5L12 2Z" stroke="#FFE547" stroke-width="1.8" stroke-linejoin="round"></path>
+            <rect x="8.5" y="9" width="7" height="6" rx="1.2" stroke="#FFE547" stroke-width="1.5"></rect>
+            <path d="M10.5 12H13.5" stroke="#FFE547" stroke-width="1.5" stroke-linecap="round"></path>
+          </svg>
+        </div>
+        <div class="flex flex-col">
+          <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface leading-tight">SSD Guardian</span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Storage Longevity</span>
+        </div>
+      </a>
+
+      <nav aria-label="Primary" class="flex flex-col gap-gutter-xs">
+        <a href="../overview-dashboard/OverviewDashboard.html" class="flex items-center justify-between px-gutter-md py-gutter-sm rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-secondary font-label text-label-lg transition-colors duration-state-change">
+          <span class="flex items-center gap-gutter-md">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">dashboard</span>
+            <span data-design-text-token="label-lg">Overview</span>
+          </span>
+        </a>
+        <a href="../write-monitor/WriteMonitor.html" class="flex items-center justify-between px-gutter-md py-gutter-sm rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-secondary font-label text-label-lg transition-colors duration-state-change">
+          <span class="flex items-center gap-gutter-md">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">monitoring</span>
+            <span data-design-text-token="label-lg">Write Monitor</span>
+          </span>
+        </a>
+        <a href="../applications/Applications.html" class="flex items-center justify-between px-gutter-md py-gutter-sm rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-secondary font-label text-label-lg transition-colors duration-state-change">
+          <span class="flex items-center gap-gutter-md">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">apps</span>
+            <span data-design-text-token="label-lg">Applications</span>
+          </span>
+        </a>
+        <a href="../optimization-center/OptimizationCenter.html" class="flex items-center justify-between px-gutter-md py-gutter-sm rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-secondary font-label text-label-lg transition-colors duration-state-change">
+          <span class="flex items-center gap-gutter-md">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">tune</span>
+            <span data-design-text-token="label-lg">Optimization</span>
+          </span>
+          <span data-component-id="badge-numeric" data-component-type="badge" data-component-variant="numeric" class="inline-flex items-center justify-center min-w-[20px] h-5 px-gutter-xs rounded-full bg-primary text-on-primary font-label text-label-sm tabular-nums" data-design-text-token="label-sm">5</span>
+        </a>
+        <a href="../ssd-health/SsdHealth.html" class="flex items-center justify-between px-gutter-md py-gutter-sm rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-secondary font-label text-label-lg transition-colors duration-state-change">
+          <span class="flex items-center gap-gutter-md">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">memory</span>
+            <span data-design-text-token="label-lg">SSD Health</span>
+          </span>
+        </a>
+        <a href="../insights/Insights.html" aria-current="page" class="flex items-center justify-between px-gutter-md py-gutter-sm rounded bg-primary-container text-on-primary-container border border-primary/25 font-label text-label-lg transition-colors duration-state-change">
+          <span class="flex items-center gap-gutter-md">
+            <span class="material-symbols-outlined text-[18px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">insights</span>
+            <span data-design-text-token="label-lg">Insights</span>
+          </span>
+        </a>
+        <a href="../settings/Settings.html" class="flex items-center justify-between px-gutter-md py-gutter-sm rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-secondary font-label text-label-lg transition-colors duration-state-change">
+          <span class="flex items-center gap-gutter-md">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">settings</span>
+            <span data-design-text-token="label-lg">Settings</span>
+          </span>
+        </a>
+      </nav>
+    </div>
+
+    <div class="p-gutter-lg border-t border-outline-variant flex flex-col gap-gutter-md">
+      <div class="bg-surface-secondary border border-outline-variant rounded p-gutter-md flex flex-col gap-gutter-xs">
+        <div class="flex items-center justify-between gap-gutter-xs">
+          <span class="flex items-center gap-gutter-sm">
+            <span class="w-2 h-2 rounded-full bg-success shrink-0" aria-hidden="true"></span>
+            <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Samsung 990 PRO</span>
+          </span>
+          <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-variant">C:</span>
+        </div>
+        <div class="flex items-center justify-between">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Profile: Balanced</span>
+          <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-success tabular-nums">98%</span>
+        </div>
+      </div>
+      <div class="flex items-center justify-between px-gutter-xs">
+        <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-variant">v2.4.1 · Local-first</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Win 11</span>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main Workspace -->
+  <div class="flex-1 flex flex-col min-w-0">
+    <!-- Top Bar -->
+    <header class="h-[60px] px-page-margin bg-surface-elevated border-b border-outline-variant flex items-center justify-between gap-gutter-lg shrink-0">
+      <h1 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">Insights</h1>
+
+      <button type="button" class="flex items-center justify-between gap-gutter-xl w-full max-w-md px-gutter-md py-gutter-xs rounded bg-surface-secondary border border-outline-variant text-on-surface-variant hover:border-outline hover:text-on-surface transition-colors duration-state-change">
+        <span class="flex items-center gap-gutter-sm">
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">search</span>
+          <span data-design-text-token="body-sm" class="font-body text-body-sm">Search drives, processes, or optimizations...</span>
+        </span>
+        <kbd data-design-text-token="mono-sm" class="font-mono text-mono-sm px-gutter-xs py-0.5 rounded bg-surface-elevated border border-outline-variant text-on-surface-variant">Ctrl K</kbd>
+      </button>
+
+      <div class="flex items-center gap-gutter-md">
+        <span class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-success-container text-on-success-container font-label text-label-md">
+          <span class="w-1.5 h-1.5 rounded-full bg-success" aria-hidden="true"></span>
+          <span data-design-text-token="label-md" class="tabular-nums">Monitoring active · 12.4 MB/s</span>
+        </span>
+        <button type="button" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" aria-label="Notifications" class="relative inline-flex items-center justify-center w-9 h-9 rounded bg-surface-secondary border border-outline-variant text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">notifications</span>
+          <span class="w-2 h-2 rounded-full bg-primary absolute top-1.5 right-1.5" aria-hidden="true"></span>
+        </button>
+        <a href="../settings/Settings.html" aria-label="Open Settings" class="inline-flex items-center justify-center w-9 h-9 rounded bg-surface-secondary border border-outline-variant text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">settings</span>
+        </a>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 p-page-margin flex flex-col gap-gutter-xl">
+
+      <!-- Key Insight Summary Metrics -->
+      <section class="grid grid-cols-3 gap-gutter-xl">
+        <article class="bg-surface-elevated border border-outline-variant rounded-md p-gutter-xl flex flex-col gap-gutter-xs">
+          <span class="font-label text-label-sm text-on-surface-variant">Baseline vs. Optimized (Weekly)</span>
+          <div class="flex items-baseline gap-gutter-sm">
+            <span class="font-headline text-headline-lg text-primary tabular-nums">-27%</span>
+            <span class="font-body text-body-sm text-on-surface-variant">host writes (294 GB → 214 GB)</span>
+          </div>
+        </article>
+        <article class="bg-surface-elevated border border-outline-variant rounded-md p-gutter-xl flex flex-col gap-gutter-xs">
+          <span class="font-label text-label-sm text-on-surface-variant">Remaining avoidable write activity</span>
+          <div class="flex items-baseline gap-gutter-sm">
+            <span class="font-headline text-headline-lg text-on-surface tabular-nums">~11.4 GB/wk</span>
+            <span class="font-body text-body-sm text-on-surface-variant">across 5 open recommendations</span>
+          </div>
+        </article>
+        <article class="bg-surface-elevated border border-outline-variant rounded-md p-gutter-xl flex flex-col gap-gutter-xs">
+          <span class="font-label text-label-sm text-on-surface-variant">Dominant workload class</span>
+          <div class="flex items-baseline gap-gutter-sm">
+            <span class="font-headline text-headline-lg text-on-surface">AI &amp; Dev</span>
+            <span class="font-body text-body-sm text-on-surface-variant">71% of total host writes</span>
+          </div>
+        </article>
+      </section>
+
+      <!-- Primary Visualization: Baseline vs Optimized Host Writes -->
+      <section class="bg-surface-elevated border border-outline-variant rounded-md p-gutter-xl flex flex-col gap-gutter-md">
+        <header class="flex items-start justify-between gap-gutter-md">
+          <div>
+            <h2 class="font-title text-title-md text-on-surface">Baseline vs. optimized host writes (4-week comparison)</h2>
+            <p class="font-body text-body-sm text-on-surface-variant">Measured host-level write volume before and after applying SSD Guardian optimizations (host writes only; NAND wear is reported separately)</p>
+          </div>
+          <div class="flex items-center gap-gutter-lg font-label text-label-md">
+            <span class="flex items-center gap-gutter-xs text-on-surface-variant"><span class="w-3 h-3 rounded-sm bg-secondary inline-block"></span> Baseline host writes</span>
+            <span class="flex items-center gap-gutter-xs text-on-surface"><span class="w-3 h-3 rounded-sm bg-primary inline-block"></span> Optimized host writes</span>
+          </div>
+        </header>
+
+        <div class="grid grid-cols-4 gap-gutter-xl pt-gutter-md items-end h-52">
+          <!-- Week 1 -->
+          <div class="flex flex-col items-center gap-gutter-sm h-full justify-end">
+            <div class="w-full flex items-end justify-center gap-gutter-sm h-40">
+              <div class="w-10 bg-secondary/70 rounded-t-sm relative group" style="height: 88%">
+                <span class="font-mono text-mono-sm text-on-surface-variant absolute -top-5 left-1/2 -translate-x-1/2">298G</span>
+              </div>
+              <div class="w-10 bg-primary rounded-t-sm relative group" style="height: 76%">
+                <span class="font-mono text-mono-sm text-primary absolute -top-5 left-1/2 -translate-x-1/2">258G</span>
+              </div>
+            </div>
+            <span class="font-label text-label-sm text-on-surface-variant">Week 1</span>
+          </div>
+          <!-- Week 2 -->
+          <div class="flex flex-col items-center gap-gutter-sm h-full justify-end">
+            <div class="w-full flex items-end justify-center gap-gutter-sm h-40">
+              <div class="w-10 bg-secondary/70 rounded-t-sm relative" style="height: 92%">
+                <span class="font-mono text-mono-sm text-on-surface-variant absolute -top-5 left-1/2 -translate-x-1/2">312G</span>
+              </div>
+              <div class="w-10 bg-primary rounded-t-sm relative" style="height: 70%">
+                <span class="font-mono text-mono-sm text-primary absolute -top-5 left-1/2 -translate-x-1/2">238G</span>
+              </div>
+            </div>
+            <span class="font-label text-label-sm text-on-surface-variant">Week 2</span>
+          </div>
+          <!-- Week 3 -->
+          <div class="flex flex-col items-center gap-gutter-sm h-full justify-end">
+            <div class="w-full flex items-end justify-center gap-gutter-sm h-40">
+              <div class="w-10 bg-secondary/70 rounded-t-sm relative" style="height: 84%">
+                <span class="font-mono text-mono-sm text-on-surface-variant absolute -top-5 left-1/2 -translate-x-1/2">286G</span>
+              </div>
+              <div class="w-10 bg-primary rounded-t-sm relative" style="height: 65%">
+                <span class="font-mono text-mono-sm text-primary absolute -top-5 left-1/2 -translate-x-1/2">221G</span>
+              </div>
+            </div>
+            <span class="font-label text-label-sm text-on-surface-variant">Week 3</span>
+          </div>
+          <!-- Week 4 -->
+          <div class="flex flex-col items-center gap-gutter-sm h-full justify-end">
+            <div class="w-full flex items-end justify-center gap-gutter-sm h-40">
+              <div class="w-10 bg-secondary/70 rounded-t-sm relative" style="height: 87%">
+                <span class="font-mono text-mono-sm text-on-surface-variant absolute -top-5 left-1/2 -translate-x-1/2">294G</span>
+              </div>
+              <div class="w-10 bg-primary rounded-t-sm relative" style="height: 63%">
+                <span class="font-mono text-mono-sm text-primary absolute -top-5 left-1/2 -translate-x-1/2">214G</span>
+              </div>
+            </div>
+            <span class="font-label text-label-sm text-on-surface-variant">Week 4 (Current)</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Workload Classifications & Repeated Write Patterns -->
+      <section class="grid grid-cols-12 gap-gutter-xl items-stretch">
+        <article class="col-span-6 bg-surface-elevated border border-outline-variant rounded-md p-gutter-xl flex flex-col gap-gutter-md">
+          <h2 class="font-title text-title-md text-on-surface">Workload classification breakdown</h2>
+          <div class="flex flex-col gap-gutter-md">
+            <div class="flex flex-col gap-gutter-xs">
+              <div class="flex justify-between text-label-md font-label">
+                <span class="text-on-surface">AI Applications (Ollama, Local Inference)</span>
+                <span class="font-mono text-on-surface tabular-nums">32.8%</span>
+              </div>
+              <div class="w-full h-2 rounded-full bg-surface-secondary overflow-hidden"><div class="bg-primary h-full" style="width: 32.8%"></div></div>
+            </div>
+            <div class="flex flex-col gap-gutter-xs">
+              <div class="flex justify-between text-label-md font-label">
+                <span class="text-on-surface">Development Tools (Docker, VS Code, Node)</span>
+                <span class="font-mono text-on-surface tabular-nums">38.4%</span>
+              </div>
+              <div class="w-full h-2 rounded-full bg-surface-secondary overflow-hidden"><div class="bg-secondary h-full" style="width: 38.4%"></div></div>
+            </div>
+            <div class="flex flex-col gap-gutter-xs">
+              <div class="flex justify-between text-label-md font-label">
+                <span class="text-on-surface">Browsers &amp; Media Cache</span>
+                <span class="font-mono text-on-surface tabular-nums">15.0%</span>
+              </div>
+              <div class="w-full h-2 rounded-full bg-surface-secondary overflow-hidden"><div class="bg-on-surface-variant h-full" style="width: 15%"></div></div>
+            </div>
+            <div class="flex flex-col gap-gutter-xs">
+              <div class="flex justify-between text-label-md font-label">
+                <span class="text-on-surface">System &amp; Games</span>
+                <span class="font-mono text-on-surface tabular-nums">13.8%</span>
+              </div>
+              <div class="w-full h-2 rounded-full bg-surface-secondary overflow-hidden"><div class="bg-success h-full" style="width: 13.8%"></div></div>
+            </div>
+          </div>
+        </article>
+
+        <article class="col-span-6 bg-surface-elevated border border-outline-variant rounded-md p-gutter-xl flex flex-col gap-gutter-md">
+          <h2 class="font-title text-title-md text-on-surface">Detected repeated write patterns</h2>
+          <div class="flex flex-col divide-y divide-outline-variant">
+            <div class="py-gutter-sm flex items-center justify-between gap-gutter-md">
+              <div>
+                <p class="font-body text-body-md text-on-surface font-medium">Duplicate npm / pnpm package extractions</p>
+                <p class="font-body text-body-sm text-on-surface-variant">Triggered 14 times this week across 6 repositories</p>
+              </div>
+              <span class="font-mono text-mono-sm text-primary tabular-nums">4.2 GB/wk</span>
+            </div>
+            <div class="py-gutter-sm flex items-center justify-between gap-gutter-md">
+              <div>
+                <p class="font-body text-body-md text-on-surface font-medium">Unrotated Docker container debug logs</p>
+                <p class="font-body text-body-sm text-on-surface-variant">Continuous 1.2 MB/min append during active dev</p>
+              </div>
+              <span class="font-mono text-mono-sm text-primary tabular-nums">3.1 GB/wk</span>
+            </div>
+            <div class="py-gutter-sm flex items-center justify-between gap-gutter-md">
+              <div>
+                <p class="font-body text-body-md text-on-surface font-medium">TypeScript incremental cache invalidations</p>
+                <p class="font-body text-body-sm text-on-surface-variant">Repeated branch switches regenerating build info</p>
+              </div>
+              <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums">2.4 GB/wk</span>
+            </div>
+          </div>
+        </article>
+      </section>
+    </main>
+  </div>
+
+
+</body></html>
