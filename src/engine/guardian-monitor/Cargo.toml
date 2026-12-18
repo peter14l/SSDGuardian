@@ -12,4 +12,9 @@ tracing.workspace = true
 chrono.workspace = true
 parking_lot.workspace = true
 crossbeam-channel.workspace = true
+
+[target.'cfg(windows)'.dependencies]
 windows-sys.workspace = true
+
+[target.'cfg(target_os = "macos")'.dependencies]
+libc.workspace = true

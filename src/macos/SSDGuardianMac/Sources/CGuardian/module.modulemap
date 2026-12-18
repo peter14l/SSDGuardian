@@ -1,0 +1,5 @@
+module CGuardian [system] {
+  header "guardian_ffi.h"
+  link "guardian_ffi"
+  export *
+}

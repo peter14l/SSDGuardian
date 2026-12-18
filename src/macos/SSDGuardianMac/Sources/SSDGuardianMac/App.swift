@@ -1,0 +1,220 @@
+import SwiftUI
+import CGuardian
+import Foundation
+
+@main
+struct SSDGuardianMacApp: App {
+    @StateObject private var model = GuardianViewModel()
+    var body: some Scene {
+        WindowGroup("SSD Guardian") {
+            ContentView()
+                .environmentObject(model)
+                .frame(minWidth: 980, minHeight: 680)
+        }
+        .windowStyle(.hiddenTitleBar)
+        .commands {
+            CommandGroup(replacing: .newItem) {}
+        }
+    }
+}
+
+final class GuardianViewModel: ObservableObject {
+    @Published var status: EngineStatus = .placeholder
+    @Published var drives: [DriveInfo] = []
+    @Published var processes: [ProcessInfo] = []
+    @Published var timeseries: [SeriesPoint] = []
+    @Published var recommendations: [Recommendation] = []
+    @Published var selectedTab: Tab = .overview
+    @Published var lastMessage: String = ""
+    @Published var isMonitoring: Bool = false
+
+    private var handle: OpaquePointer?
+    private var timer: Timer?
+
+    init() { start() }
+
+    func start() {
+        guard handle == nil else { return }
+        handle = guardian_engine_create(nil)
+        guard let h = handle else { lastMessage = "Failed to create engine."; return }
+        _ = guardian_engine_start(h)
+        isMonitoring = true
+        refresh()
+        timer = Timer.scheduledTimer(withTimeInterval: 2.0, repeats: true) { [weak self] _ in self?.refresh() }
+    }
+
+    func stop() {
+        timer?.invalidate(); timer = nil
+        if let h = handle { guardian_engine_stop(h); guardian_engine_destroy(h); handle = nil }
+        isMonitoring = false
+    }
+
+    func refresh() {
+        guard let h = handle else { return }
+        status = decode(guardian_get_status_json(h)) ?? .placeholder
+        drives = decode(guardian_get_drives_json(h)) ?? []
+        processes = decode(guardian_get_processes_json(h, 20)) ?? []
+        timeseries = decode(guardian_get_timeseries_json(h)) ?? []
+        recommendations = decode(guardian_get_recommendations_json(h)) ?? []
+        isMonitoring = status.isMonitoring
+    }
+
+    func refreshDrives() {
+        guard let h = handle else { return }
+        _ = guardian_refresh_drives(h)
+        refresh()
+    }
+
+    func runOptimization(_ rec: Recommendation, dryRun: Bool) {
+        guard let h = handle else { return }
+        let res: OptimizationResult? = rec.id.withCString { cstr in
+            decode(guardian_execute_optimization(h, cstr, dryRun, !dryRun))
+        }
+        if let res { lastMessage = res.message } else { lastMessage = "Optimization failed." }
+        refresh()
+    }
+
+    deinit { stop() }
+
+    private func decode<T: Decodable>(_ ptr: UnsafeMutablePointer<CChar>?) -> T? {
+        guard let ptr else { return nil }
+        defer { guardian_string_free(ptr) }
+        let str = String(cString: ptr)
+        return try? JSONDecoder().decode(T.self, from: Data(str.utf8))
+    }
+}
+
+enum Tab: String, CaseIterable, Identifiable {
+    case overview = "Overview"
+    case monitor = "Write Monitor"
+    case health = "SSD Health"
+    case optimize = "Optimize"
+    case settings = "Settings"
+    var id: String { rawValue }
+    var icon: String {
+        switch self {
+        case .overview: return "gauge.with.dots.needle.33percent"
+        case .monitor: return "waveform.path.ecg"
+        case .health: return "internaldrive"
+        case .optimize: return "sparkles"
+        case .settings: return "gearshape"
+        }
+    }
+}
+
+struct EngineStatus: Codable {
+    var abiVersion: UInt32 = 0
+    var engineVersion: String = ""
+    var isMonitoring: Bool = false
+    var etwActive: Bool = false
+    var monitoringMode: String = ""
+    var droppedEvents: UInt64 = 0
+    var totalEventsProcessed: UInt64 = 0
+    var uptimeSeconds: UInt64 = 0
+    var lastError: String? = nil
+    static let placeholder = EngineStatus()
+    enum CodingKeys: String, CodingKey {
+        case abiVersion = "abi_version"
+        case engineVersion = "engine_version"
+        case isMonitoring = "is_monitoring"
+        case etwActive = "etw_active"
+        case monitoringMode = "monitoring_mode"
+        case droppedEvents = "dropped_events"
+        case totalEventsProcessed = "total_events_processed"
+        case uptimeSeconds = "uptime_seconds"
+        case lastError = "last_error"
+    }
+}
+
+struct DriveInfo: Codable, Identifiable {
+    var driveId: String
+    var physicalIndex: UInt32
+    var model: String
+    var manufacturer: String
+    var firmware: String
+    var capacityBytes: UInt64
+    var busType: String
+    var mountPoints: [String]
+    var smartSupported: Bool
+    var unavailableReason: String?
+    var percentageUsed: UInt8?
+    var healthRemainingPct: UInt8?
+    var availableSparePct: UInt8?
+    var temperatureCelsius: Int32?
+    var criticalWarnings: UInt8?
+    var dataUnitsWritten: UInt64?
+    var hostBytesWritten: UInt64?
+    var powerOnHours: UInt64?
+    var provenance: String
+    var id: String { driveId }
+    enum CodingKeys: String, CodingKey {
+        case driveId = "drive_id"; case physicalIndex = "physical_index"; case model; case manufacturer; case firmware
+        case capacityBytes = "capacity_bytes"; case busType = "bus_type"; case mountPoints = "mount_points"
+        case smartSupported = "smart_supported"; case unavailableReason = "unavailable_reason"
+        case percentageUsed = "percentage_used"; case healthRemainingPct = "health_remaining_pct"
+        case availableSparePct = "available_spare_pct"; case temperatureCelsius = "temperature_celsius"
+        case criticalWarnings = "critical_warnings"; case dataUnitsWritten = "data_units_written"
+        case hostBytesWritten = "host_bytes_written"; case powerOnHours = "power_on_hours"; case provenance
+    }
+}
+
+struct ProcessInfo: Codable, Identifiable {
+    var pid: UInt32
+    var processName: String
+    var exePath: String?
+    var category: String
+    var totalWriteBytes: UInt64
+    var totalReadBytes: UInt64
+    var writeRateBps: Double
+    var sampleCount: UInt64
+    var provenance: String
+    var id: String { "\(pid)-\(processName)" }
+    enum CodingKeys: String, CodingKey {
+        case pid; case processName = "process_name"; case exePath = "exe_path"; case category
+        case totalWriteBytes = "total_write_bytes"; case totalReadBytes = "total_read_bytes"
+        case writeRateBps = "write_rate_bps"; case sampleCount = "sample_count"; case provenance
+    }
+}
+
+struct SeriesPoint: Codable, Identifiable {
+    var bucketStartMs: Int64
+    var writeBytes: UInt64
+    var readBytes: UInt64
+    var writeRateBps: Double
+    var id: Int64 { bucketStartMs }
+    enum CodingKeys: String, CodingKey {
+        case bucketStartMs = "bucket_start_ms"; case writeBytes = "write_bytes"; case readBytes = "read_bytes"; case writeRateBps = "write_rate_bps"
+    }
+}
+
+struct Recommendation: Codable, Identifiable {
+    var id: String
+    var title: String
+    var description: String
+    var category: String
+    var confidence: String
+    var riskLevel: String
+    var estimatedDailyWriteReductionBytes: UInt64
+    var requiresConfirmation: Bool
+    var requiresAdmin: Bool
+    var reversible: Bool
+    var isApplied: Bool
+    var evidence: [String]
+    enum CodingKeys: String, CodingKey {
+        case id; case title; case description; case category; case confidence
+        case riskLevel = "risk_level"; case estimatedDailyWriteReductionBytes = "estimated_daily_write_reduction_bytes"
+        case requiresConfirmation = "requires_confirmation"; case requiresAdmin = "requires_admin"
+        case reversible; case isApplied = "is_applied"; case evidence
+    }
+}
+
+struct OptimizationResult: Codable {
+    var recommendationId: String
+    var dryRun: Bool
+    var success: Bool
+    var message: String
+    var bytesReclaimedOrSaved: UInt64
+    enum CodingKeys: String, CodingKey {
+        case recommendationId = "recommendation_id"; case dryRun = "dry_run"; case success; case message; case bytesReclaimedOrSaved = "bytes_reclaimed_or_saved"
+    }
+}

@@ -22,7 +22,9 @@ use guardian_optimizer::{
     FolderGuardWatcher, ProcessThrottleRegistry, ThrottleResult,
 };
 use guardian_storage::GuardianDb;
-use guardian_telemetry::{discover_drives, query_system_storage_health};
+use guardian_telemetry::discover_drives;
+#[cfg(target_os = "windows")]
+use guardian_telemetry::query_system_storage_health;
 use parking_lot::Mutex;
 use std::collections::{HashMap, HashSet};
 use std::ffi::{CStr, CString};
@@ -317,10 +319,13 @@ pub unsafe extern "C" fn guardian_get_status_json(handle: *mut GuardianEngineHan
         engine_version: env!("CARGO_PKG_VERSION").to_string(),
         is_monitoring: engine.running.load(Ordering::Relaxed),
         etw_active: engine.etw_active,
-        monitoring_mode: if elevated {
-            "ProcessIoCounters + Elevated Telemetry".into()
-        } else {
-            "ProcessIoCounters (Standard User)".into()
+        monitoring_mode: {
+            #[cfg(target_os = "windows")]
+            { if elevated { "ProcessIoCounters + Elevated Telemetry".into() } else { "ProcessIoCounters (Standard User)".into() } }
+            #[cfg(target_os = "macos")]
+            { if elevated { "macOS proc_pid_rusage (root)".into() } else { "macOS proc_pid_rusage (user)".into() } }
+            #[cfg(not(any(target_os="windows", target_os="macos")))]
+            { "Unsupported platform".into() }
         },
         dropped_events: st.aggregator.dropped_events(),
         total_events_processed: st.aggregator.total_events_processed(),
@@ -542,8 +547,15 @@ pub unsafe extern "C" fn guardian_get_system_storage_health_json(
     if handle.is_null() {
         return to_c_string("{}".into());
     }
-    let health = query_system_storage_health();
-    to_json_ptr(&health)
+    #[cfg(target_os = "windows")]
+    {
+        let health = query_system_storage_health();
+        return to_json_ptr(&health);
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        return to_c_string("{\"supported\":false,\"reason\":\"System storage health query is only available on Windows in this build.\"}".into());
+    }
 }
 
 #[unsafe(no_mangle)]

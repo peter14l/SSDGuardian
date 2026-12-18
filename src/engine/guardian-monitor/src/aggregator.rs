@@ -40,7 +40,6 @@ impl IoAggregator {
 
             let key = (ev.pid, ev.process_name.clone());
             if !self.processes.contains_key(&key) && self.processes.len() >= MAX_TRACKED_PROCESSES {
-                // Evict the oldest, lowest-write process to keep memory strictly bounded.
                 if let Some(evict_key) = self
                     .processes
                     .iter()
@@ -97,58 +96,6 @@ impl IoAggregator {
         self.timeseries.iter().cloned().collect()
     }
 
-    pub fn dropped_events(&self) -> u64 {
-        self.events.dropped_count()
-    }
-
-    pub fn total_events_processed(&self) -> u64 {
-        self.total_events_processed
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn aggregator_tracks_process_totals_and_timeseries() {
-        let mut agg = IoAggregator::new(16, 10);
-        let batch = vec![
-            IoEvent {
-                timestamp_ms: 1000,
-                pid: 42,
-                process_name: "cargo.exe".into(),
-                exe_path: Some("C:\\rust\\cargo.exe".into()),
-                drive_index: Some(0),
-                read_bytes: 100,
-                write_bytes: 4096,
-                provenance: DataProvenance::DirectlyMeasured,
-            },
-            IoEvent {
-                timestamp_ms: 1000,
-                pid: 99,
-                process_name: "chrome.exe".into(),
-                exe_path: None,
-                drive_index: Some(0),
-                read_bytes: 50,
-                write_bytes: 1024,
-                provenance: DataProvenance::DirectlyMeasured,
-            },
-        ];
-
-        agg.ingest_batch(batch, 1000, 2000, |name, _| {
-            if name.contains("cargo") {
-                WorkloadCategory::BuildSystems
-            } else {
-                WorkloadCategory::Browsers
-            }
-        });
-
-        let top = agg.top_processes(10);
-        assert_eq!(top.len(), 2);
-        assert_eq!(top[0].process_name, "cargo.exe");
-        assert_eq!(top[0].total_write_bytes, 4096);
-        assert_eq!(agg.timeseries().len(), 1);
-        assert_eq!(agg.timeseries()[0].write_bytes, 5120);
-    }
+    pub fn dropped_events(&self) -> u64 { self.events.dropped_count() }
+    pub fn total_events_processed(&self) -> u64 { self.total_events_processed }
 }

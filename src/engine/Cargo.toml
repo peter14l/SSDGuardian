@@ -26,6 +26,7 @@ chrono = { version = "0.4", features = ["serde"] }
 parking_lot = "0.12"
 crossbeam-channel = "0.5"
 rusqlite = { version = "0.38", features = ["bundled"] }
+libc = "0.2"
 windows-sys = { version = "0.61", features = [
     "Win32_Foundation",
     "Win32_System_IO",

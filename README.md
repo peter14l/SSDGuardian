@@ -38,3 +38,24 @@ pwsh -NoProfile -File scripts\package.ps1 -Version 0.1.0
 - [Test Report](docs/TEST_REPORT.md)
 - [Performance Report](docs/PERFORMANCE_REPORT.md)
 - [Final Audit](docs/FINAL_AUDIT.md)
+
+## macOS (preview port)
+
+This repo now includes a **minimal macOS SwiftUI app** (`src/macos/SSDGuardianMac`) backed by the Rust engine.
+
+- **What works (real, measured):** per-process disk I/O (read/write bytes & rates) via macOS `proc_pid_rusage`, process list, live sampling, local SQLite history, and safe user-scope cleanup dry-run/apply for a small set of macOS cache/log locations.
+- **What is not fabricated:** SSD SMART/NVMe health counters. On macOS this build reports SMART telemetry as *Unavailable* when not directly supported (no fake percentages/temperatures).
+- **UI:** SwiftUI “liquid glass” style (translucent materials) for a lightweight native feel.
+
+### Build locally (macOS)
+```bash
+./scripts/build-macos.sh
+open dist/SSDGuardian.app
+```
+
+### CI / Releases
+GitHub Actions workflow `.github/workflows/release.yml` builds:
+- Windows portable ZIP (WinUI 3 app)
+- macOS universal (Intel + Apple Silicon) `.dmg`
+
+Trigger by pushing a tag like `v0.2.0` or running the workflow manually.
