@@ -44,7 +44,13 @@ struct SSDGuardianMacApp: App {
         } label: {
             HStack(spacing: 4) {
                 Image(systemName: "internaldrive.fill")
-                Text(menuBarLabel(rate: model.currentWriteRate, health: model.primaryHealthPercent))
+                if let h = model.primaryHealthPercent {
+                    Text("(h)% (menuBarRate(model.currentWriteRate))")
+                } else if model.primaryDrive?.smartSupported == true {
+                    Text("OK (menuBarRate(model.currentWriteRate))")
+                } else {
+                    Text(menuBarRate(model.currentWriteRate))
+                }
             }
         }
         .menuBarExtraStyle(.window)
@@ -61,7 +67,7 @@ private func menuBarRate(_ bps: Double) -> String {
 private func menuBarLabel(rate: Double, health: UInt8?) -> String {
     let r = menuBarRate(rate)
     if let h = health { return "(h)% (r)" }
-    return r
+    return "SSD (r)"
 }
 
 struct MenuBarView: View {
@@ -277,17 +283,13 @@ final class GuardianViewModel: ObservableObject {
         guard let d = primaryDrive else { return nil }
         if let h = d.healthRemainingPct { return h }
         if let used = d.percentageUsed { return UInt8(max(0, 100 - Int(used))) }
-        if d.smartSupported { return 100 } // verified/healthy but no numeric counter exposed
         return nil
     }
 
     var primaryHealthText: String {
         guard let d = primaryDrive else { return "No drive detected" }
-        if let p = primaryHealthPercent {
-            if d.healthRemainingPct != nil || d.percentageUsed != nil { return "(p)%" }
-            if d.smartSupported { return "(p)% (verified)" }
-        }
-        if d.smartSupported { return "Verified (no % counter)" }
+        if let p = primaryHealthPercent { return "(p)%" }
+        if d.smartSupported { return "Verified (no % counter reported)" }
         return "Unavailable"
     }
 
