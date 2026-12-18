@@ -4,11 +4,31 @@ import Foundation
 import ServiceManagement
 import AppKit
 
+final class AppDelegate: NSObject, NSApplicationDelegate {
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
+        return false // keep running in menu bar when window is closed
+    }
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        // If user chose "start hidden", hide the main window shortly after launch.
+        let startHidden = UserDefaults.standard.bool(forKey: "startHiddenInMenuBar")
+        if startHidden {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+                for w in NSApp.windows where w.title.contains("SSD Guardian") {
+                    w.orderOut(nil)
+                }
+            }
+        }
+    }
+}
+
 @main
 struct SSDGuardianMacApp: App {
+    @NSApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
     @StateObject private var model = GuardianViewModel()
+    @Environment(.openWindow) private var openWindow
     var body: some Scene {
-        WindowGroup("SSD Guardian") {
+        WindowGroup("SSD Guardian", id: "main") {
             ContentView()
                 .environmentObject(model)
                 .frame(minWidth: 1080, minHeight: 720)
@@ -19,12 +39,12 @@ struct SSDGuardianMacApp: App {
         }
 
         MenuBarExtra {
-            MenuBarView()
+            MenuBarView(openWindow: openWindow)
                 .environmentObject(model)
         } label: {
             HStack(spacing: 4) {
                 Image(systemName: "internaldrive.fill")
-                Text(menuBarRate(model.currentWriteRate))
+                Text(menuBarLabel(rate: model.currentWriteRate, health: model.primaryHealthPercent))
             }
         }
         .menuBarExtraStyle(.window)
@@ -38,8 +58,15 @@ private func menuBarRate(_ bps: Double) -> String {
     return String(format: "%.1fM", kb/1024)
 }
 
+private func menuBarLabel(rate: Double, health: UInt8?) -> String {
+    let r = menuBarRate(rate)
+    if let h = health { return "(h)% (r)" }
+    return r
+}
+
 struct MenuBarView: View {
     @EnvironmentObject var model: GuardianViewModel
+    var openWindow: OpenWindowAction
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -49,6 +76,7 @@ struct MenuBarView: View {
                 Circle().fill(model.isMonitoring ? Color.green : Color.orange).frame(width: 8, height: 8)
             }
             Divider()
+            statRow("SSD health", model.primaryHealthText)
             statRow("Write rate", formatRate(model.currentWriteRate))
             statRow("Total writes", formatBytes(model.totalSessionWrites))
             statRow("Total reads", formatBytes(model.totalSessionReads))
@@ -64,21 +92,27 @@ struct MenuBarView: View {
             HStack {
                 Button("Open Dashboard") {
                     NSApp.activate(ignoringOtherApps: true)
-                    for w in NSApp.windows {
-                        if w.canBecomeMain { w.makeKeyAndOrderFront(nil); break }
+                    openWindow(id: "main")
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+                        for w in NSApp.windows where w.canBecomeMain { w.makeKeyAndOrderFront(nil) }
                     }
                 }
                 .buttonStyle(.borderedProminent).tint(.mint)
                 Spacer()
                 Button("Refresh") { model.refresh() }.buttonStyle(.bordered)
             }
-            Button("Quit") { NSApplication.shared.terminate(nil) }
-                .buttonStyle(.plain)
-                .foregroundStyle(.secondary)
-                .font(.caption)
+            HStack {
+                Text("Closing the window keeps SSD Guardian in the menu bar.")
+                    .font(.caption2).foregroundStyle(.secondary)
+                Spacer()
+                Button("Quit") { NSApplication.shared.terminate(nil) }
+                    .buttonStyle(.plain)
+                    .foregroundStyle(.secondary)
+                    .font(.caption)
+            }
         }
         .padding(14)
-        .frame(width: 320)
+        .frame(width: 340)
     }
 
     func statRow(_ k: String, _ v: String) -> some View {
@@ -104,6 +138,7 @@ final class GuardianViewModel: ObservableObject {
     @Published var throttledPids: Set<UInt32> = []
     @Published var launchAtLogin: Bool = false
     @Published var launchAtLoginMessage: String = ""
+    @Published var startHiddenInMenuBar: Bool = UserDefaults.standard.bool(forKey: "startHiddenInMenuBar")
 
     let categories = ["All", "DevelopmentTools", "BuildSystems", "Browsers", "PackageManagers", "AiApplications", "SystemActivity", "BackgroundApps", "Games", "Unknown"]
 
@@ -230,6 +265,35 @@ final class GuardianViewModel: ObservableObject {
         var map: [String: UInt64] = [:]
         for p in processes { map[p.category, default: 0] += p.totalWriteBytes }
         return map.sorted { $0.value > $1.value }
+    }
+
+    var primaryDrive: DriveInfo? {
+        // prefer internal SSD with health info
+        let internal = drives.filter { $0.busType != "Usb" }
+        return internal.first(where: { $0.healthRemainingPct != nil || $0.smartSupported }) ?? internal.first ?? drives.first
+    }
+
+    var primaryHealthPercent: UInt8? {
+        guard let d = primaryDrive else { return nil }
+        if let h = d.healthRemainingPct { return h }
+        if let used = d.percentageUsed { return UInt8(max(0, 100 - Int(used))) }
+        if d.smartSupported { return 100 } // verified/healthy but no numeric counter exposed
+        return nil
+    }
+
+    var primaryHealthText: String {
+        guard let d = primaryDrive else { return "No drive detected" }
+        if let p = primaryHealthPercent {
+            if d.healthRemainingPct != nil || d.percentageUsed != nil { return "(p)%" }
+            if d.smartSupported { return "(p)% (verified)" }
+        }
+        if d.smartSupported { return "Verified (no % counter)" }
+        return "Unavailable"
+    }
+
+    func setStartHiddenInMenuBar(_ v: Bool) {
+        startHiddenInMenuBar = v
+        UserDefaults.standard.set(v, forKey: "startHiddenInMenuBar")
     }
 }
 

@@ -132,27 +132,66 @@ struct StorageEntry {
 }
 
 fn storage_profiler_map() -> Vec<StorageEntry> {
-    let out = Command::new("/usr/sbin/system_profiler").args(["SPStorageDataType", "-json"]).output();
-    let Ok(out) = out else { return vec![]; };
-    if !out.status.success() { return vec![]; }
-    let v: serde_json::Value = match serde_json::from_slice(&out.stdout) { Ok(v) => v, Err(_) => return vec![] };
     let mut res = Vec::new();
-    let Some(items) = v.get("SPStorageDataType").and_then(|x| x.as_array()) else { return res; };
-    for item in items {
-        let bsd = item.get("bsd_name").and_then(|x| x.as_str()).unwrap_or("").to_string();
-        let mut bsd_names = Vec::new();
-        if !bsd.is_empty() { bsd_names.push(bsd); }
-        // also collect from physical_drive / media_name patterns not reliable; bsd_name is main key
-        res.push(StorageEntry {
-            bsd_names,
-            model: item.get("_name").and_then(|x| x.as_str()).map(|s| s.to_string()),
-            protocol: item.get("com.apple.corestorage.logicalvolume") // not protocol
-                .and(None)
-                .or_else(|| item.get("physical_drive").and_then(|p| p.get("protocol")).and_then(|x| x.as_str()).map(|s| s.to_string()))
-                .or_else(|| item.get("physical_drive").and_then(|p| p.get("medium_type")).and_then(|x| x.as_str()).map(|s| s.to_string())),
-            smart_status: item.get("smart_status").and_then(|x| x.as_str()).map(|s| s.to_string())
-                .or_else(|| item.get("physical_drive").and_then(|p| p.get("smart_status")).and_then(|x| x.as_str()).map(|s| s.to_string())),
-        });
+    // SPStorageDataType
+    if let Ok(out) = Command::new("/usr/sbin/system_profiler").args(["SPStorageDataType", "-json"]).output() {
+        if out.status.success() {
+            if let Ok(v) = serde_json::from_slice::<serde_json::Value>(&out.stdout) {
+                if let Some(items) = v.get("SPStorageDataType").and_then(|x| x.as_array()) {
+                    for item in items {
+                        let mut bsd_names = Vec::new();
+                        if let Some(bsd) = item.get("bsd_name").and_then(|x| x.as_str()) { if !bsd.is_empty() { bsd_names.push(bsd.to_string()); } }
+                        if let Some(pd) = item.get("physical_drive") {
+                            if let Some(bsd) = pd.get("bsd_name").and_then(|x| x.as_str()) { if !bsd.is_empty() && !bsd_names.iter().any(|x| x==bsd) { bsd_names.push(bsd.to_string()); } }
+                            if let Some(name) = pd.get("device_name").and_then(|x| x.as_str()) { if name.starts_with("disk") && !bsd_names.iter().any(|x| x==name) { bsd_names.push(name.to_string()); } }
+                        }
+                        res.push(StorageEntry {
+                            bsd_names,
+                            model: item.get("_name").and_then(|x| x.as_str()).map(|s| s.to_string())
+                                .or_else(|| item.get("physical_drive").and_then(|p| p.get("device_name")).and_then(|x| x.as_str()).map(|s| s.to_string())),
+                            protocol: item.get("physical_drive").and_then(|p| p.get("protocol")).and_then(|x| x.as_str()).map(|s| s.to_string())
+                                .or_else(|| item.get("physical_drive").and_then(|p| p.get("medium_type")).and_then(|x| x.as_str()).map(|s| s.to_string())),
+                            smart_status: item.get("smart_status").and_then(|x| x.as_str()).map(|s| s.to_string())
+                                .or_else(|| item.get("physical_drive").and_then(|p| p.get("smart_status")).and_then(|x| x.as_str()).map(|s| s.to_string()))
+                                .or_else(|| item.get("physical_drive").and_then(|p| p.get("is_smart_enabled")).and_then(|x| x.as_str()).map(|s| if s=="Yes" { "Verified".to_string() } else { s.to_string() })),
+                        });
+                    }
+                }
+            }
+        }
+    }
+    // SPNVMeDataType (Apple Silicon / NVMe)
+    if let Ok(out) = Command::new("/usr/sbin/system_profiler").args(["SPNVMeDataType", "-json"]).output() {
+        if out.status.success() {
+            if let Ok(v) = serde_json::from_slice::<serde_json::Value>(&out.stdout) {
+                if let Some(items) = v.get("SPNVMeDataType").and_then(|x| x.as_array()) {
+                    for item in items {
+                        // drill into items._items
+                        if let Some(nvmes) = item.get("_items").and_then(|x| x.as_array()) {
+                            for n in nvmes {
+                                let mut bsd_names = Vec::new();
+                                if let Some(bsd) = n.get("bsd_name").and_then(|x| x.as_str()) { if !bsd.is_empty() { bsd_names.push(bsd.to_string()); } }
+                                if let Some(name) = n.get("device_model").and_then(|x| x.as_str()) {
+                                    // no bsd
+                                    let _ = name;
+                                }
+                                let smart = n.get("smart_status").and_then(|x| x.as_str()).map(|s| s.to_string())
+                                    .or_else(|| n.get("spnvme_smart_status").and_then(|x| x.as_str()).map(|s| s.to_string()));
+                                let model = n.get("device_model").and_then(|x| x.as_str()).map(|s| s.to_string())
+                                    .or_else(|| n.get("_name").and_then(|x| x.as_str()).map(|s| s.to_string()));
+                                res.push(StorageEntry { bsd_names, model, protocol: Some("NVMe".into()), smart_status: smart });
+                            }
+                        } else {
+                            let mut bsd_names = Vec::new();
+                            if let Some(bsd) = item.get("bsd_name").and_then(|x| x.as_str()) { if !bsd.is_empty() { bsd_names.push(bsd.to_string()); } }
+                            let smart = item.get("smart_status").and_then(|x| x.as_str()).map(|s| s.to_string());
+                            let model = item.get("_name").and_then(|x| x.as_str()).map(|s| s.to_string());
+                            res.push(StorageEntry { bsd_names, model, protocol: Some("NVMe".into()), smart_status: smart });
+                        }
+                    }
+                }
+            }
+        }
     }
     res
 }

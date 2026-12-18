@@ -350,8 +350,17 @@ struct ContentView: View {
                     if !model.launchAtLoginMessage.isEmpty {
                         Text(model.launchAtLoginMessage).font(.caption).foregroundStyle(.secondary)
                     }
+
+                    Toggle(isOn: Binding(get: { model.startHiddenInMenuBar }, set: { model.setStartHiddenInMenuBar($0) })) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Open in background at startup (menu bar only)")
+                            Text("When enabled, the dashboard window hides after launch; monitoring keeps running in the menu bar.").font(.caption).foregroundStyle(.secondary)
+                        }
+                    }
+                    .toggleStyle(.switch)
+
                     Divider().overlay(.white.opacity(0.08))
-                    Label("Menu bar mode is enabled (live write rate shown in menu bar).", systemImage: "menubar.rectangle")
+                    Label("Menu bar shows SSD health % and live write rate. Closing the window keeps the app running in the menu bar (Quit from menu bar to exit).", systemImage: "menubar.rectangle")
                         .font(.callout).foregroundStyle(.secondary)
                     Label("Process I/O throttling is best-effort on macOS (disk I/O policy), not an exact bytes/sec cap like Windows Job Objects.", systemImage: "speedometer")
                         .font(.callout).foregroundStyle(.secondary)
