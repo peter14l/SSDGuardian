@@ -275,8 +275,8 @@ final class GuardianViewModel: ObservableObject {
 
     var primaryDrive: DriveInfo? {
         // prefer internal SSD with health info
-        let internal = drives.filter { $0.busType != "Usb" }
-        return internal.first(where: { $0.healthRemainingPct != nil || $0.smartSupported }) ?? internal.first ?? drives.first
+        let internalDrives = drives.filter { $0.busType != "Usb" }
+        return internalDrives.first(where: { $0.healthRemainingPct != nil || $0.smartSupported }) ?? internalDrives.first ?? drives.first
     }
 
     var primaryHealthPercent: UInt8? {
