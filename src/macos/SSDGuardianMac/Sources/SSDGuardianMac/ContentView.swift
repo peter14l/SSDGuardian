@@ -211,6 +211,8 @@ struct ContentView: View {
                             .foregroundStyle(.mint)
                     }
                     .font(.caption).foregroundStyle(.secondary)
+                    Text("Throttle is best-effort on macOS (background disk I/O policy). Exact bytes/sec caps are Windows-only.")
+                        .font(.caption2).foregroundStyle(.secondary)
                 }
             }
         }
@@ -440,6 +442,31 @@ struct ContentView: View {
                     infoRow("Uptime", formatUptime(model.status.uptimeSeconds))
                 }
             }
+            GlassCard(title: "macOS Controls", subtitle: "Features available in the macOS preview") {
+                VStack(alignment: .leading, spacing: 12) {
+                    Toggle(isOn: Binding(
+                        get: { model.launchAtLogin },
+                        set: { model.setLaunchAtLogin($0) }
+                    )) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Start SSD Guardian at login")
+                            Text("Uses macOS Login Items (SMAppService).").font(.caption).foregroundStyle(.secondary)
+                        }
+                    }
+                    .toggleStyle(.switch)
+
+                    if !model.launchAtLoginMessage.isEmpty {
+                        Text(model.launchAtLoginMessage).font(.caption).foregroundStyle(.secondary)
+                    }
+
+                    Divider().overlay(.white.opacity(0.08))
+                    Label("Menu bar mode is enabled (live write rate shown in menu bar).", systemImage: "menubar.rectangle")
+                        .font(.callout).foregroundStyle(.secondary)
+                    Label("Process I/O throttling is best-effort on macOS (disk I/O priority policy), not an exact bytes/sec cap like Windows Job Objects.", systemImage: "speedometer")
+                        .font(.callout).foregroundStyle(.secondary)
+                }
+            }
+
             GlassCard(title: "Privacy & Safety") {
                 VStack(alignment: .leading, spacing: 10) {
                     Label("All monitoring is local. No telemetry is uploaded.", systemImage: "lock.shield")
@@ -449,7 +476,7 @@ struct ContentView: View {
                 }.font(.callout).foregroundStyle(.secondary)
             }
             GlassCard(title: "About this macOS preview") {
-                Text("This is a native SwiftUI macOS preview built on the SSD Guardian Rust engine. It includes real per-process disk I/O monitoring, drive discovery, recommendations/insights, and safe user-scope cleanup actions. Some Windows-only features (ETW, registry policies, Windows service/startup controls, Job Object throttling) are not available on macOS.")
+                Text("This is a native SwiftUI macOS preview built on the SSD Guardian Rust engine. It includes real per-process disk I/O monitoring, drive discovery, recommendations/insights, safe user-scope cleanup actions, menu-bar status, launch-at-login control, and best-effort process I/O throttling on macOS. Some Windows-only features (ETW/kernel session, registry policy optimizations, exact Job Object byte caps) remain Windows-specific.")
                     .font(.callout).foregroundStyle(.secondary)
             }
         }
@@ -465,6 +492,7 @@ struct ContentView: View {
                 Text("Total Writes").frame(width: 100, alignment: .trailing)
                 Text("Write Rate").frame(width: 100, alignment: .trailing)
                 Text("Reads").frame(width: 90, alignment: .trailing)
+                Text("I/O Control").frame(width: 110, alignment: .trailing)
             }
             .font(.caption).foregroundStyle(.secondary).padding(.vertical, 8)
             Divider().overlay(.white.opacity(0.08))
@@ -480,6 +508,12 @@ struct ContentView: View {
                             Text(formatBytes(p.totalWriteBytes)).frame(width: 100, alignment: .trailing)
                             Text(formatRate(p.writeRateBps)).frame(width: 100, alignment: .trailing).foregroundStyle(.mint)
                             Text(formatBytes(p.totalReadBytes)).frame(width: 90, alignment: .trailing).foregroundStyle(.secondary)
+                            let throttled = model.throttledPids.contains(p.pid)
+                            Button(throttled ? "Restore" : "Throttle") { model.toggleThrottle(for: p) }
+                                .buttonStyle(.bordered)
+                                .controlSize(.small)
+                                .tint(throttled ? .gray : .orange)
+                                .frame(width: 110, alignment: .trailing)
                         }
                         if showPath, let path = p.exePath, !path.isEmpty {
                             Text(path).font(.caption2).foregroundStyle(.secondary).lineLimit(1)

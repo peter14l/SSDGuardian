@@ -227,11 +227,11 @@ fn apply_smartctl(drive: &mut DriveHealthTelemetry, s: SmartctlData) {
     drive.smart_supported = true;
     drive.provenance = DataProvenance::DirectlyMeasured;
     drive.unavailable_reason = None;
-    drive.temperature_celsius = s.temperature_c;
+    drive.temperature_celsius = s.temperature_c.map(|v| v.clamp(i16::MIN as i32, i16::MAX as i32) as i16);
     drive.available_spare_pct = s.available_spare_pct;
     drive.percentage_used = s.percentage_used;
     drive.health_remaining_pct = s.percentage_used.map(|u| 100u8.saturating_sub(u));
-    drive.data_units_written = s.data_units_written;
+    drive.data_units_written = s.data_units_written.map(|v| v as u128);
     drive.host_bytes_written = s.host_bytes_written;
     drive.power_on_hours = s.power_on_hours;
     drive.critical_warnings = s.critical_warning;

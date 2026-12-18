@@ -1,20 +1,91 @@
 import SwiftUI
 import CGuardian
 import Foundation
+import ServiceManagement
+import AppKit
 
 @main
 struct SSDGuardianMacApp: App {
     @StateObject private var model = GuardianViewModel()
+    @Environment(\.openWindow) private var openWindow
+
     var body: some Scene {
         WindowGroup("SSD Guardian") {
             ContentView()
                 .environmentObject(model)
-                .frame(minWidth: 1120, minHeight: 740)
+                .frame(minWidth: 1180, minHeight: 760)
         }
         .windowStyle(.hiddenTitleBar)
         .commands {
             CommandGroup(replacing: .newItem) {}
         }
+
+        MenuBarExtra {
+            MenuBarView()
+                .environmentObject(model)
+        } label: {
+            HStack(spacing: 4) {
+                Image(systemName: "internaldrive.fill")
+                Text(menuBarRate(model.currentWriteRate))
+            }
+        }
+        .menuBarExtraStyle(.window)
+    }
+}
+
+private func menuBarRate(_ bps: Double) -> String {
+    if bps <= 0 { return "0" }
+    let kb = bps / 1024
+    if kb < 1024 { return String(format: "%.0fK", kb) }
+    return String(format: "%.1fM", kb/1024)
+}
+
+struct MenuBarView: View {
+    @EnvironmentObject var model: GuardianViewModel
+    @Environment(\.openWindow) private var openWindow
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                Label("SSD Guardian", systemImage: "internaldrive.fill").font(.headline)
+                Spacer()
+                Circle().fill(model.isMonitoring ? Color.green : Color.orange).frame(width: 8, height: 8)
+            }
+            Divider()
+            statRow("Write rate", formatRate(model.currentWriteRate))
+            statRow("Total writes", formatBytes(model.totalSessionWrites))
+            statRow("Total reads", formatBytes(model.totalSessionReads))
+            statRow("Processes", "\(model.processes.count)")
+            Divider()
+            if let top = model.processes.sorted(by: { $0.totalWriteBytes > $1.totalWriteBytes }).first {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Top writer").font(.caption).foregroundStyle(.secondary)
+                    Text("\(top.processName) — \(formatBytes(top.totalWriteBytes))").font(.callout)
+                }
+            }
+            Divider()
+            HStack {
+                Button("Open Dashboard") {
+                    NSApp.activate(ignoringOtherApps: true)
+                    for w in NSApp.windows {
+                        if w.title.contains("SSD Guardian") || w.canBecomeMain { w.makeKeyAndOrderFront(nil) }
+                    }
+                }
+                .buttonStyle(.borderedProminent).tint(.mint)
+                Spacer()
+                Button("Refresh") { model.refresh() }.buttonStyle(.bordered)
+            }
+            Button("Quit") { NSApplication.shared.terminate(nil) }
+                .buttonStyle(.plain)
+                .foregroundStyle(.secondary)
+                .font(.caption)
+        }
+        .padding(14)
+        .frame(width: 320)
+    }
+
+    func statRow(_ k: String, _ v: String) -> some View {
+        HStack { Text(k).foregroundStyle(.secondary); Spacer(); Text(v).fontWeight(.medium) }.font(.callout)
     }
 }
 
@@ -33,13 +104,19 @@ final class GuardianViewModel: ObservableObject {
     @Published var searchText: String = ""
     @Published var selectedCategory: String = "All"
     @Published var sortMode: ProcessSortMode = .totalWrites
+    @Published var throttledPids: Set<UInt32> = []
+    @Published var launchAtLogin: Bool = false
+    @Published var launchAtLoginMessage: String = ""
 
     private var handle: OpaquePointer?
     private var timer: Timer?
 
     let categories = ["All", "DevelopmentTools", "BuildSystems", "Browsers", "PackageManagers", "AiApplications", "SystemActivity", "BackgroundApps", "Games", "Unknown"]
 
-    init() { start() }
+    init() {
+        syncLaunchAtLoginStatus()
+        start()
+    }
 
     func start() {
         guard handle == nil else { return }
@@ -61,10 +138,12 @@ final class GuardianViewModel: ObservableObject {
         guard let h = handle else { return }
         status = decode(guardian_get_status_json(h)) ?? .placeholder
         drives = decode(guardian_get_drives_json(h)) ?? []
-        processes = decode(guardian_get_processes_json(h, 200)) ?? []
+        processes = decode(guardian_get_processes_json(h, 300)) ?? []
         timeseries = decode(guardian_get_timeseries_json(h)) ?? []
         recommendations = decode(guardian_get_recommendations_json(h)) ?? []
         patterns = decode(guardian_get_patterns_json(h)) ?? []
+        let pids: [UInt32] = decode(guardian_get_throttled_pids_json(h)) ?? []
+        throttledPids = Set(pids)
         isMonitoring = status.isMonitoring
     }
 
@@ -83,6 +162,48 @@ final class GuardianViewModel: ObservableObject {
         refresh()
     }
 
+    func toggleThrottle(for process: ProcessInfo) {
+        guard let h = handle else { return }
+        let pid = process.pid
+        let wasThrottled = throttledPids.contains(pid)
+        let res: ThrottleResult? = {
+            if wasThrottled {
+                return decode(guardian_unthrottle_process(h, pid))
+            } else {
+                // 5 MB/s requested; macOS backend is best-effort policy throttle (exact cap not supported).
+                return decode(guardian_throttle_process(h, pid, 5 * 1024 * 1024, true))
+            }
+        }()
+        if let res { lastMessage = res.message } else { lastMessage = wasThrottled ? "Failed to unthrottle process." : "Failed to throttle process." }
+        refresh()
+    }
+
+    func syncLaunchAtLoginStatus() {
+        if #available(macOS 13.0, *) {
+            launchAtLogin = SMAppService.mainApp.status == .enabled
+        }
+    }
+
+    func setLaunchAtLogin(_ enabled: Bool) {
+        if #available(macOS 13.0, *) {
+            do {
+                if enabled {
+                    try SMAppService.mainApp.register()
+                    launchAtLoginMessage = "SSD Guardian will start at login."
+                } else {
+                    try SMAppService.mainApp.unregister()
+                    launchAtLoginMessage = "Removed SSD Guardian from login items."
+                }
+                launchAtLogin = SMAppService.mainApp.status == .enabled
+            } catch {
+                launchAtLoginMessage = "Could not update login item: \(error.localizedDescription)"
+                launchAtLogin = SMAppService.mainApp.status == .enabled
+            }
+        } else {
+            launchAtLoginMessage = "Launch at login requires macOS 13+."
+        }
+    }
+
     deinit { stop() }
 
     private func decode<T: Decodable>(_ ptr: UnsafeMutablePointer<CChar>?) -> T? {
@@ -97,10 +218,8 @@ final class GuardianViewModel: ObservableObject {
     var totalSessionWrites: UInt64 { processes.reduce(0) { $0 + $1.totalWriteBytes } }
     var totalSessionReads: UInt64 { processes.reduce(0) { $0 + $1.totalReadBytes } }
     var currentWriteRate: Double { timeseries.last?.writeRateBps ?? 0 }
-    var currentReadRate: Double { 0 } // not directly exposed; keep honest
     var peakWriteRate: Double { timeseries.map(\.writeRateBps).max() ?? 0 }
     var visibleTotalWrites: UInt64 { timeseries.reduce(0) { $0 + $1.writeBytes } }
-    var visibleTotalReads: UInt64 { timeseries.reduce(0) { $0 + $1.readBytes } }
 
     var filteredProcesses: [ProcessInfo] {
         let q = searchText.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
@@ -115,7 +234,7 @@ final class GuardianViewModel: ObservableObject {
         case .totalReads: list.sort { $0.totalReadBytes > $1.totalReadBytes }
         case .name: list.sort { $0.processName.localizedCaseInsensitiveCompare($1.processName) == .orderedAscending }
         case .pid: list.sort { $0.pid < $1.pid }
-        case .category: list.sort { ($0.category, $0.totalWriteBytes > $1.totalWriteBytes ? 0 : 1) < ($1.category, $1.totalWriteBytes > $1.totalWriteBytes ? 0 : 1) }
+        case .category: list.sort { ($0.category, $0.processName) < ($1.category, $1.processName) }
         }
         return list
     }
@@ -171,38 +290,16 @@ struct EngineStatus: Codable {
     var lastError: String? = nil
     static let placeholder = EngineStatus()
     enum CodingKeys: String, CodingKey {
-        case abiVersion = "abi_version"
-        case engineVersion = "engine_version"
-        case isMonitoring = "is_monitoring"
-        case etwActive = "etw_active"
-        case monitoringMode = "monitoring_mode"
-        case droppedEvents = "dropped_events"
-        case totalEventsProcessed = "total_events_processed"
-        case uptimeSeconds = "uptime_seconds"
-        case lastError = "last_error"
+        case abiVersion = "abi_version"; case engineVersion = "engine_version"; case isMonitoring = "is_monitoring"; case etwActive = "etw_active"; case monitoringMode = "monitoring_mode"; case droppedEvents = "dropped_events"; case totalEventsProcessed = "total_events_processed"; case uptimeSeconds = "uptime_seconds"; case lastError = "last_error"
     }
 }
 
 struct DriveInfo: Codable, Identifiable {
-    var driveId: String
-    var physicalIndex: UInt32
-    var model: String
-    var manufacturer: String
-    var firmware: String
-    var capacityBytes: UInt64
-    var busType: String
-    var mountPoints: [String]
-    var smartSupported: Bool
-    var unavailableReason: String?
-    var percentageUsed: UInt8?
-    var healthRemainingPct: UInt8?
-    var availableSparePct: UInt8?
-    var temperatureCelsius: Int32?
-    var criticalWarnings: UInt8?
-    var dataUnitsWritten: UInt64?
-    var hostBytesWritten: UInt64?
-    var powerOnHours: UInt64?
-    var provenance: String
+    var driveId: String; var physicalIndex: UInt32; var model: String; var manufacturer: String; var firmware: String
+    var capacityBytes: UInt64; var busType: String; var mountPoints: [String]; var smartSupported: Bool
+    var unavailableReason: String?; var percentageUsed: UInt8?; var healthRemainingPct: UInt8?; var availableSparePct: UInt8?
+    var temperatureCelsius: Int32?; var criticalWarnings: UInt8?; var dataUnitsWritten: UInt64?; var hostBytesWritten: UInt64?
+    var powerOnHours: UInt64?; var provenance: String
     var id: String { driveId }
     enum CodingKeys: String, CodingKey {
         case driveId = "drive_id"; case physicalIndex = "physical_index"; case model; case manufacturer; case firmware
@@ -216,80 +313,44 @@ struct DriveInfo: Codable, Identifiable {
 }
 
 struct ProcessInfo: Codable, Identifiable {
-    var pid: UInt32
-    var processName: String
-    var exePath: String?
-    var category: String
-    var totalWriteBytes: UInt64
-    var totalReadBytes: UInt64
-    var writeRateBps: Double
-    var sampleCount: UInt64
-    var provenance: String
-    var firstSeenMs: Int64? = nil
-    var lastSeenMs: Int64? = nil
+    var pid: UInt32; var processName: String; var exePath: String?; var category: String
+    var totalWriteBytes: UInt64; var totalReadBytes: UInt64; var writeRateBps: Double; var sampleCount: UInt64; var provenance: String
     var id: String { "\(pid)-\(processName)" }
     enum CodingKeys: String, CodingKey {
         case pid; case processName = "process_name"; case exePath = "exe_path"; case category
         case totalWriteBytes = "total_write_bytes"; case totalReadBytes = "total_read_bytes"
         case writeRateBps = "write_rate_bps"; case sampleCount = "sample_count"; case provenance
-        case firstSeenMs = "first_seen_ms"; case lastSeenMs = "last_seen_ms"
     }
 }
 
 struct SeriesPoint: Codable, Identifiable {
-    var bucketStartMs: Int64
-    var writeBytes: UInt64
-    var readBytes: UInt64
-    var writeRateBps: Double
+    var bucketStartMs: Int64; var writeBytes: UInt64; var readBytes: UInt64; var writeRateBps: Double
     var id: Int64 { bucketStartMs }
-    enum CodingKeys: String, CodingKey {
-        case bucketStartMs = "bucket_start_ms"; case writeBytes = "write_bytes"; case readBytes = "read_bytes"; case writeRateBps = "write_rate_bps"
-    }
+    enum CodingKeys: String, CodingKey { case bucketStartMs = "bucket_start_ms"; case writeBytes = "write_bytes"; case readBytes = "read_bytes"; case writeRateBps = "write_rate_bps" }
 }
 
 struct Recommendation: Codable, Identifiable {
-    var id: String
-    var title: String
-    var description: String
-    var category: String
-    var confidence: String
-    var riskLevel: String
-    var estimatedDailyWriteReductionBytes: UInt64
-    var requiresConfirmation: Bool
-    var requiresAdmin: Bool
-    var reversible: Bool
-    var isApplied: Bool
-    var evidence: [String]
+    var id: String; var title: String; var description: String; var category: String; var confidence: String; var riskLevel: String
+    var estimatedDailyWriteReductionBytes: UInt64; var requiresConfirmation: Bool; var requiresAdmin: Bool; var reversible: Bool; var isApplied: Bool; var evidence: [String]
     enum CodingKeys: String, CodingKey {
         case id; case title; case description; case category; case confidence
         case riskLevel = "risk_level"; case estimatedDailyWriteReductionBytes = "estimated_daily_write_reduction_bytes"
-        case requiresConfirmation = "requires_confirmation"; case requiresAdmin = "requires_admin"
-        case reversible; case isApplied = "is_applied"; case evidence
+        case requiresConfirmation = "requires_confirmation"; case requiresAdmin = "requires_admin"; case reversible; case isApplied = "is_applied"; case evidence
     }
 }
 
 struct PatternInfo: Codable, Identifiable {
     var id: String { (patternId ?? patternType ?? UUID().uuidString) + (processName ?? "") }
-    var patternId: String?
-    var patternType: String?
-    var processName: String?
-    var description: String?
-    var severity: String?
-    var confidence: String?
-    var evidence: [String]?
-    enum CodingKeys: String, CodingKey {
-        case patternId = "pattern_id"; case patternType = "pattern_type"; case processName = "process_name"
-        case description; case severity; case confidence; case evidence
-    }
+    var patternId: String?; var patternType: String?; var processName: String?; var description: String?; var severity: String?; var confidence: String?; var evidence: [String]?
+    enum CodingKeys: String, CodingKey { case patternId = "pattern_id"; case patternType = "pattern_type"; case processName = "process_name"; case description; case severity; case confidence; case evidence }
 }
 
 struct OptimizationResult: Codable {
-    var recommendationId: String
-    var dryRun: Bool
-    var success: Bool
-    var message: String
-    var bytesReclaimedOrSaved: UInt64
-    enum CodingKeys: String, CodingKey {
-        case recommendationId = "recommendation_id"; case dryRun = "dry_run"; case success; case message; case bytesReclaimedOrSaved = "bytes_reclaimed_or_saved"
-    }
+    var recommendationId: String; var dryRun: Bool; var success: Bool; var message: String; var bytesReclaimedOrSaved: UInt64
+    enum CodingKeys: String, CodingKey { case recommendationId = "recommendation_id"; case dryRun = "dry_run"; case success; case message; case bytesReclaimedOrSaved = "bytes_reclaimed_or_saved" }
+}
+
+struct ThrottleResult: Codable {
+    var pid: UInt32; var processName: String?; var throttled: Bool; var mode: String?; var maxBytesPerSec: UInt64?; var message: String
+    enum CodingKeys: String, CodingKey { case pid; case processName = "process_name"; case throttled; case mode; case maxBytesPerSec = "max_bytes_per_sec"; case message }
 }
