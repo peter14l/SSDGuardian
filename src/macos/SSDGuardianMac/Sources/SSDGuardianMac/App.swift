@@ -26,7 +26,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 struct SSDGuardianMacApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
     @StateObject private var model = GuardianViewModel()
-    @Environment(.openWindow) private var openWindow
     var body: some Scene {
         WindowGroup("SSD Guardian", id: "main") {
             ContentView()
@@ -39,7 +38,7 @@ struct SSDGuardianMacApp: App {
         }
 
         MenuBarExtra {
-            MenuBarView(openWindow: openWindow)
+            MenuBarView()
                 .environmentObject(model)
         } label: {
             HStack(spacing: 4) {
@@ -66,13 +65,12 @@ private func menuBarRate(_ bps: Double) -> String {
 
 private func menuBarLabel(rate: Double, health: UInt8?) -> String {
     let r = menuBarRate(rate)
-    if let h = health { return "(h)% (r)" }
-    return "SSD (r)"
+    if let h = health { return "\(h)% \(r)" }
+    return "SSD \(r)"
 }
 
 struct MenuBarView: View {
     @EnvironmentObject var model: GuardianViewModel
-    var openWindow: OpenWindowAction
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -98,9 +96,12 @@ struct MenuBarView: View {
             HStack {
                 Button("Open Dashboard") {
                     NSApp.activate(ignoringOtherApps: true)
-                    openWindow(id: "main")
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
-                        for w in NSApp.windows where w.canBecomeMain { w.makeKeyAndOrderFront(nil) }
+                    if let w = NSApp.windows.first(where: { $0.canBecomeMain || $0.title.contains("SSD Guardian") }) {
+                        w.makeKeyAndOrderFront(nil)
+                        w.orderFrontRegardless()
+                    } else {
+                        // Fallback: reopen by activating app; window group may need manual reopen from Dock if fully dismissed
+                        NSApp.unhide(nil)
                     }
                 }
                 .buttonStyle(.borderedProminent).tint(.mint)
@@ -288,7 +289,7 @@ final class GuardianViewModel: ObservableObject {
 
     var primaryHealthText: String {
         guard let d = primaryDrive else { return "No drive detected" }
-        if let p = primaryHealthPercent { return "(p)%" }
+        if let p = primaryHealthPercent { return "\(p)%" }
         if d.smartSupported { return "Verified (no % counter reported)" }
         return "Unavailable"
     }
