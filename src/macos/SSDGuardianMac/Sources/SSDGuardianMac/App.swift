@@ -81,6 +81,9 @@ struct MenuBarView: View {
             }
             Divider()
             statRow("SSD health", model.primaryHealthText)
+            if let d = model.primaryDrive {
+                statRow("Drive", d.model)
+            }
             statRow("Write rate", formatRate(model.currentWriteRate))
             statRow("Total writes", formatBytes(model.totalSessionWrites))
             statRow("Total reads", formatBytes(model.totalSessionReads))
@@ -275,9 +278,13 @@ final class GuardianViewModel: ObservableObject {
     }
 
     var primaryDrive: DriveInfo? {
-        // prefer internal SSD with health info
-        let internalDrives = drives.filter { $0.busType != "Usb" }
-        return internalDrives.first(where: { $0.healthRemainingPct != nil || $0.smartSupported }) ?? internalDrives.first ?? drives.first
+        // prefer internal SSD with real SMART/health info
+        let internalDrives = drives.filter { $0.busType.lowercased() != "usb" }
+        let pool = internalDrives.isEmpty ? drives : internalDrives
+        return pool.first(where: { $0.healthRemainingPct != nil || $0.percentageUsed != nil })
+            ?? pool.first(where: { $0.smartSupported })
+            ?? pool.first
+            ?? drives.first
     }
 
     var primaryHealthPercent: UInt8? {
@@ -292,6 +299,12 @@ final class GuardianViewModel: ObservableObject {
         if let p = primaryHealthPercent { return "\(p)%" }
         if d.smartSupported { return "Verified (no % counter reported)" }
         return "Unavailable"
+    }
+
+    var menuBarHealthText: String {
+        if let p = primaryHealthPercent { return "\(p)%" }
+        if primaryDrive?.smartSupported == true { return "OK" }
+        return "--"
     }
 
     func setStartHiddenInMenuBar(_ v: Bool) {

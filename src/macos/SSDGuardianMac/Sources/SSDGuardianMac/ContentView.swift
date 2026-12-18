@@ -109,10 +109,10 @@ struct ContentView: View {
                 statCard("Peak Rate", formatRate(model.peakWriteRate), "chart.line.uptrend.xyaxis")
             }
             HStack(spacing: 16) {
+                healthCard
                 statCard("Events", "\(model.status.totalEventsProcessed)", "chart.bar")
                 statCard("Dropped", "\(model.status.droppedEvents)", "exclamationmark.triangle")
                 statCard("Uptime", formatUptime(model.status.uptimeSeconds), "clock")
-                statCard("Drives", "\(model.drives.count)", "internaldrive")
             }
             glassPanel("Recent Write Rate") {
                 if model.timeseries.isEmpty {
@@ -416,6 +416,34 @@ struct ContentView: View {
                 Divider().overlay(Color.white.opacity(0.05))
             }
         }
+    }
+
+    var healthCard: some View {
+        let drive = model.primaryDrive
+        let title = "SSD Health"
+        let value = model.primaryHealthText
+        let subtitle: String = {
+            if let d = drive {
+                if let pct = model.primaryHealthPercent {
+                    return d.model
+                }
+                if d.smartSupported { return "\(d.model) • SMART verified" }
+                return d.model
+            }
+            return "No SSD detected"
+        }()
+        return VStack(alignment: .leading, spacing: 10) {
+            HStack { Image(systemName: "heart.text.square.fill").foregroundStyle(.mint); Spacer() }
+            Text(value)
+                .font(.system(size: 24, weight: .bold))
+                .foregroundStyle(model.primaryHealthPercent != nil ? .primary : (drive?.smartSupported == true ? .green : .secondary))
+            Text(title).font(.caption).foregroundStyle(.secondary)
+            Text(subtitle).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(Color.white.opacity(0.10)))
     }
 
     func statCard(_ title: String, _ value: String, _ icon: String) -> some View {
