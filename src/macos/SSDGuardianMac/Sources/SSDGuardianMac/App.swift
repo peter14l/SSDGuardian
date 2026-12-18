@@ -7,13 +7,11 @@ import AppKit
 @main
 struct SSDGuardianMacApp: App {
     @StateObject private var model = GuardianViewModel()
-    @Environment(\.openWindow) private var openWindow
-
     var body: some Scene {
         WindowGroup("SSD Guardian") {
             ContentView()
                 .environmentObject(model)
-                .frame(minWidth: 1180, minHeight: 760)
+                .frame(minWidth: 1080, minHeight: 720)
         }
         .windowStyle(.hiddenTitleBar)
         .commands {
@@ -42,7 +40,6 @@ private func menuBarRate(_ bps: Double) -> String {
 
 struct MenuBarView: View {
     @EnvironmentObject var model: GuardianViewModel
-    @Environment(\.openWindow) private var openWindow
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -68,7 +65,7 @@ struct MenuBarView: View {
                 Button("Open Dashboard") {
                     NSApp.activate(ignoringOtherApps: true)
                     for w in NSApp.windows {
-                        if w.title.contains("SSD Guardian") || w.canBecomeMain { w.makeKeyAndOrderFront(nil) }
+                        if w.canBecomeMain { w.makeKeyAndOrderFront(nil); break }
                     }
                 }
                 .buttonStyle(.borderedProminent).tint(.mint)
@@ -108,10 +105,10 @@ final class GuardianViewModel: ObservableObject {
     @Published var launchAtLogin: Bool = false
     @Published var launchAtLoginMessage: String = ""
 
+    let categories = ["All", "DevelopmentTools", "BuildSystems", "Browsers", "PackageManagers", "AiApplications", "SystemActivity", "BackgroundApps", "Games", "Unknown"]
+
     private var handle: OpaquePointer?
     private var timer: Timer?
-
-    let categories = ["All", "DevelopmentTools", "BuildSystems", "Browsers", "PackageManagers", "AiApplications", "SystemActivity", "BackgroundApps", "Games", "Unknown"]
 
     init() {
         syncLaunchAtLoginStatus()
@@ -167,12 +164,8 @@ final class GuardianViewModel: ObservableObject {
         let pid = process.pid
         let wasThrottled = throttledPids.contains(pid)
         let res: ThrottleResult? = {
-            if wasThrottled {
-                return decode(guardian_unthrottle_process(h, pid))
-            } else {
-                // 5 MB/s requested; macOS backend is best-effort policy throttle (exact cap not supported).
-                return decode(guardian_throttle_process(h, pid, 5 * 1024 * 1024, true))
-            }
+            if wasThrottled { return decode(guardian_unthrottle_process(h, pid)) }
+            return decode(guardian_throttle_process(h, pid, 5 * 1024 * 1024, true))
         }()
         if let res { lastMessage = res.message } else { lastMessage = wasThrottled ? "Failed to unthrottle process." : "Failed to throttle process." }
         refresh()
@@ -187,13 +180,8 @@ final class GuardianViewModel: ObservableObject {
     func setLaunchAtLogin(_ enabled: Bool) {
         if #available(macOS 13.0, *) {
             do {
-                if enabled {
-                    try SMAppService.mainApp.register()
-                    launchAtLoginMessage = "SSD Guardian will start at login."
-                } else {
-                    try SMAppService.mainApp.unregister()
-                    launchAtLoginMessage = "Removed SSD Guardian from login items."
-                }
+                if enabled { try SMAppService.mainApp.register(); launchAtLoginMessage = "SSD Guardian will start at login." }
+                else { try SMAppService.mainApp.unregister(); launchAtLoginMessage = "Removed SSD Guardian from login items." }
                 launchAtLogin = SMAppService.mainApp.status == .enabled
             } catch {
                 launchAtLoginMessage = "Could not update login item: \(error.localizedDescription)"
@@ -213,8 +201,7 @@ final class GuardianViewModel: ObservableObject {
         return try? JSONDecoder().decode(T.self, from: Data(str.utf8))
     }
 
-    // MARK: - Derived
-
+    // MARK: Derived
     var totalSessionWrites: UInt64 { processes.reduce(0) { $0 + $1.totalWriteBytes } }
     var totalSessionReads: UInt64 { processes.reduce(0) { $0 + $1.totalReadBytes } }
     var currentWriteRate: Double { timeseries.last?.writeRateBps ?? 0 }
@@ -290,7 +277,9 @@ struct EngineStatus: Codable {
     var lastError: String? = nil
     static let placeholder = EngineStatus()
     enum CodingKeys: String, CodingKey {
-        case abiVersion = "abi_version"; case engineVersion = "engine_version"; case isMonitoring = "is_monitoring"; case etwActive = "etw_active"; case monitoringMode = "monitoring_mode"; case droppedEvents = "dropped_events"; case totalEventsProcessed = "total_events_processed"; case uptimeSeconds = "uptime_seconds"; case lastError = "last_error"
+        case abiVersion = "abi_version"; case engineVersion = "engine_version"; case isMonitoring = "is_monitoring"; case etwActive = "etw_active"
+        case monitoringMode = "monitoring_mode"; case droppedEvents = "dropped_events"; case totalEventsProcessed = "total_events_processed"
+        case uptimeSeconds = "uptime_seconds"; case lastError = "last_error"
     }
 }
 
