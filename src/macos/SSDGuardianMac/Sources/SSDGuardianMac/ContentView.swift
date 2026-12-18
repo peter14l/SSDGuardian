@@ -434,9 +434,14 @@ struct ContentView: View {
         }()
         return VStack(alignment: .leading, spacing: 10) {
             HStack { Image(systemName: "heart.text.square.fill").foregroundStyle(.mint); Spacer() }
+            let healthColor: Color = {
+                if model.primaryHealthPercent != nil { return .primary }
+                if drive?.smartSupported == true { return .green }
+                return .secondary
+            }()
             Text(value)
                 .font(.system(size: 24, weight: .bold))
-                .foregroundStyle(model.primaryHealthPercent != nil ? .primary : (drive?.smartSupported == true ? .green : .secondary))
+                .foregroundStyle(healthColor)
             Text(title).font(.caption).foregroundStyle(.secondary)
             Text(subtitle).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
         }

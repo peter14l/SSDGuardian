@@ -43,13 +43,7 @@ struct SSDGuardianMacApp: App {
         } label: {
             HStack(spacing: 4) {
                 Image(systemName: "internaldrive.fill")
-                if let h = model.primaryHealthPercent {
-                    Text("(h)% (menuBarRate(model.currentWriteRate))")
-                } else if model.primaryDrive?.smartSupported == true {
-                    Text("OK (menuBarRate(model.currentWriteRate))")
-                } else {
-                    Text(menuBarRate(model.currentWriteRate))
-                }
+                Text("\(model.menuBarHealthText) \(menuBarRate(model.currentWriteRate))")
             }
         }
         .menuBarExtraStyle(.window)
