@@ -9,7 +9,7 @@ struct SSDGuardianMacApp: App {
         WindowGroup("SSD Guardian") {
             ContentView()
                 .environmentObject(model)
-                .frame(minWidth: 980, minHeight: 680)
+                .frame(minWidth: 1120, minHeight: 740)
         }
         .windowStyle(.hiddenTitleBar)
         .commands {
@@ -24,12 +24,20 @@ final class GuardianViewModel: ObservableObject {
     @Published var processes: [ProcessInfo] = []
     @Published var timeseries: [SeriesPoint] = []
     @Published var recommendations: [Recommendation] = []
+    @Published var patterns: [PatternInfo] = []
     @Published var selectedTab: Tab = .overview
     @Published var lastMessage: String = ""
     @Published var isMonitoring: Bool = false
 
+    // UI state
+    @Published var searchText: String = ""
+    @Published var selectedCategory: String = "All"
+    @Published var sortMode: ProcessSortMode = .totalWrites
+
     private var handle: OpaquePointer?
     private var timer: Timer?
+
+    let categories = ["All", "DevelopmentTools", "BuildSystems", "Browsers", "PackageManagers", "AiApplications", "SystemActivity", "BackgroundApps", "Games", "Unknown"]
 
     init() { start() }
 
@@ -53,9 +61,10 @@ final class GuardianViewModel: ObservableObject {
         guard let h = handle else { return }
         status = decode(guardian_get_status_json(h)) ?? .placeholder
         drives = decode(guardian_get_drives_json(h)) ?? []
-        processes = decode(guardian_get_processes_json(h, 20)) ?? []
+        processes = decode(guardian_get_processes_json(h, 200)) ?? []
         timeseries = decode(guardian_get_timeseries_json(h)) ?? []
         recommendations = decode(guardian_get_recommendations_json(h)) ?? []
+        patterns = decode(guardian_get_patterns_json(h)) ?? []
         isMonitoring = status.isMonitoring
     }
 
@@ -82,21 +91,69 @@ final class GuardianViewModel: ObservableObject {
         let str = String(cString: ptr)
         return try? JSONDecoder().decode(T.self, from: Data(str.utf8))
     }
+
+    // MARK: - Derived
+
+    var totalSessionWrites: UInt64 { processes.reduce(0) { $0 + $1.totalWriteBytes } }
+    var totalSessionReads: UInt64 { processes.reduce(0) { $0 + $1.totalReadBytes } }
+    var currentWriteRate: Double { timeseries.last?.writeRateBps ?? 0 }
+    var currentReadRate: Double { 0 } // not directly exposed; keep honest
+    var peakWriteRate: Double { timeseries.map(\.writeRateBps).max() ?? 0 }
+    var visibleTotalWrites: UInt64 { timeseries.reduce(0) { $0 + $1.writeBytes } }
+    var visibleTotalReads: UInt64 { timeseries.reduce(0) { $0 + $1.readBytes } }
+
+    var filteredProcesses: [ProcessInfo] {
+        let q = searchText.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        var list = processes.filter { p in
+            let matchesQuery = q.isEmpty || p.processName.lowercased().contains(q) || p.category.lowercased().contains(q) || String(p.pid).contains(q) || (p.exePath?.lowercased().contains(q) ?? false)
+            let matchesCat = selectedCategory == "All" || p.category == selectedCategory
+            return matchesQuery && matchesCat
+        }
+        switch sortMode {
+        case .totalWrites: list.sort { $0.totalWriteBytes > $1.totalWriteBytes }
+        case .writeRate: list.sort { $0.writeRateBps > $1.writeRateBps }
+        case .totalReads: list.sort { $0.totalReadBytes > $1.totalReadBytes }
+        case .name: list.sort { $0.processName.localizedCaseInsensitiveCompare($1.processName) == .orderedAscending }
+        case .pid: list.sort { $0.pid < $1.pid }
+        case .category: list.sort { ($0.category, $0.totalWriteBytes > $1.totalWriteBytes ? 0 : 1) < ($1.category, $1.totalWriteBytes > $1.totalWriteBytes ? 0 : 1) }
+        }
+        return list
+    }
+
+    var categoryTotals: [(String, UInt64)] {
+        var map: [String: UInt64] = [:]
+        for p in processes { map[p.category, default: 0] += p.totalWriteBytes }
+        return map.sorted { $0.value > $1.value }
+    }
+}
+
+enum ProcessSortMode: String, CaseIterable, Identifiable {
+    case totalWrites = "Total Writes"
+    case writeRate = "Write Rate"
+    case totalReads = "Total Reads"
+    case name = "Name"
+    case pid = "PID"
+    case category = "Category"
+    var id: String { rawValue }
 }
 
 enum Tab: String, CaseIterable, Identifiable {
     case overview = "Overview"
     case monitor = "Write Monitor"
+    case applications = "Applications"
     case health = "SSD Health"
     case optimize = "Optimize"
+    case insights = "Insights"
     case settings = "Settings"
     var id: String { rawValue }
     var icon: String {
         switch self {
         case .overview: return "gauge.with.dots.needle.33percent"
         case .monitor: return "waveform.path.ecg"
+        case .applications: return "square.grid.2x2"
         case .health: return "internaldrive"
         case .optimize: return "sparkles"
+        case .insights: return "chart.xyaxis.line"
         case .settings: return "gearshape"
         }
     }
@@ -168,11 +225,14 @@ struct ProcessInfo: Codable, Identifiable {
     var writeRateBps: Double
     var sampleCount: UInt64
     var provenance: String
+    var firstSeenMs: Int64? = nil
+    var lastSeenMs: Int64? = nil
     var id: String { "\(pid)-\(processName)" }
     enum CodingKeys: String, CodingKey {
         case pid; case processName = "process_name"; case exePath = "exe_path"; case category
         case totalWriteBytes = "total_write_bytes"; case totalReadBytes = "total_read_bytes"
         case writeRateBps = "write_rate_bps"; case sampleCount = "sample_count"; case provenance
+        case firstSeenMs = "first_seen_ms"; case lastSeenMs = "last_seen_ms"
     }
 }
 
@@ -205,6 +265,21 @@ struct Recommendation: Codable, Identifiable {
         case riskLevel = "risk_level"; case estimatedDailyWriteReductionBytes = "estimated_daily_write_reduction_bytes"
         case requiresConfirmation = "requires_confirmation"; case requiresAdmin = "requires_admin"
         case reversible; case isApplied = "is_applied"; case evidence
+    }
+}
+
+struct PatternInfo: Codable, Identifiable {
+    var id: String { (patternId ?? patternType ?? UUID().uuidString) + (processName ?? "") }
+    var patternId: String?
+    var patternType: String?
+    var processName: String?
+    var description: String?
+    var severity: String?
+    var confidence: String?
+    var evidence: [String]?
+    enum CodingKeys: String, CodingKey {
+        case patternId = "pattern_id"; case patternType = "pattern_type"; case processName = "process_name"
+        case description; case severity; case confidence; case evidence
     }
 }
 
