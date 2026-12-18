@@ -107,7 +107,7 @@ struct RusageInfoV2 {
 
 const RUSAGE_INFO_V2: i32 = 2;
 
-extern "C" {
+unsafe extern "C" {
     fn proc_pid_rusage(pid: i32, flavor: i32, buffer: *mut libc::c_void) -> i32;
     fn proc_name(pid: i32, buffer: *mut libc::c_void, buffersize: u32) -> i32;
     fn proc_pidpath(pid: i32, buffer: *mut libc::c_void, buffersize: u32) -> i32;
